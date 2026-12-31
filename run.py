@@ -4,6 +4,7 @@
     python run.py update    get the latest models and results from Hugging Face
     python run.py data      download the 30 datasets and build the clean table
     python run.py train     train everything: the Indian model, the classifiers and the 13-country model
+    python run.py deep      the deep learning test (needs a graphics card)
     python run.py results   write the results page and open it
     python run.py test      check the code style and run the tests
 """
@@ -22,6 +23,7 @@ COMMANDS = {
     "train": [["car_price.train"], ["car_price.classify"], ["market.ingest"], ["market.train"], ["car_price.charts"]],
     "results": [["car_price.site"]],
     "update": [UPDATE],
+    "deep": [["market.deep"]],
     "test": [["ruff", "check", "."], ["pytest", "tests", "-q"]],
 }
 

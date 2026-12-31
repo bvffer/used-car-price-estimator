@@ -49,7 +49,8 @@ python run.py app
 | `python run.py app` | Opens the app. The first time, it downloads the models from Hugging Face |
 | `python run.py update` | Gets the latest models and results from Hugging Face |
 | `python run.py data` | Downloads the 30 datasets (about 1 GB unpacked) and builds the clean table |
-| `python run.py train` | Trains everything. For the deep learning model, first run `pip install -r requirements-deep.txt` |
+| `python run.py train` | Trains everything except the deep learning test |
+| `python run.py deep` | The deep learning test. It needs an Nvidia graphics card and `pip install -r requirements-deep.txt` |
 | `python run.py results` | Writes the results page and opens it |
 | `python run.py test` | Checks the code style and runs the tests |
 
@@ -80,7 +81,7 @@ market/               the pipeline for many datasets
 ├── sources.toml      one entry for each dataset
 ├── rates.json        yearly exchange rates from the World Bank
 ├── model.py          the price model for all countries
-├── deep.py           RealMLP, the deep learning model
+├── deep.py           the deep learning test, for a computer with a graphics card
 ├── train.py          compares the models and tests the best one
 ├── standardize.py    same columns, units and words
 └── ingest.py         download, checks, copies and saving

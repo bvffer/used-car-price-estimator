@@ -1,4 +1,4 @@
-# Only for training the deep learning model (RealMLP). The app does not need it.
---extra-index-url https://download.pytorch.org/whl/cpu
+# Only for the deep learning test (python -m market.deep) on a computer with an Nvidia graphics card.
+--extra-index-url https://download.pytorch.org/whl/cu128
 torch
 pytabkit==1.8.0

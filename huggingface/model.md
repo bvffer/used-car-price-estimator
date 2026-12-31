@@ -74,7 +74,7 @@ flowchart LR
 
 - **Version words.** A linear model gives every word of the version text a value, such as "quattro" or "gti", in general and in each country.
 - **LightGBM** gets that first price together with age, distance, power and the other columns, and corrects it. It is trained directly on the average error, so odd prices pull less on it.
-- **RealMLP** is the only deep learning model in the project.
+- **Deep learning.** RealMLP, a neural network for tables, was tested separately on a computer with a graphics card. See the [deep learning report](deep-learning.md).
 
 ### Did more data help?
 

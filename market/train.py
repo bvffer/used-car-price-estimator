@@ -7,7 +7,6 @@ All prices are in US dollars. The results go to market_data/models.json.
 """
 
 import argparse
-import importlib.util
 import json
 import logging
 import time
@@ -29,7 +28,6 @@ from xgboost import XGBRegressor
 from car_price import data as indian_data
 from car_price.config import CV_FOLDS, DATA_YEAR, MARKET_MODELS_FILE, MODEL_NAME, RANDOM_STATE, ROOT, TEST_SHARE, TRIM
 from car_price.evaluate import scores
-from market.deep import RealMLP, Together
 from market.ingest import OUTPUT_DIR, TRAINING_FILE
 from market.model import (
     CATEGORIES,
@@ -70,12 +68,8 @@ MODELS: dict[str, Callable] = {
     "LightGBM": lambda: Boosted(lightgbm()),
     "Version words + LightGBM": lambda: TwoSteps(lightgbm()),
 }
-if importlib.util.find_spec("pytabkit"):  # the packages of requirements-deep.txt
-    MODELS |= {"RealMLP (deep learning)": RealMLP, "LightGBM and RealMLP together": Together}
 # The final model learns from millions of cars, so it can be larger.
 FINAL: dict[str, Callable] = MODELS | {"Version words + LightGBM": lambda: TwoSteps(lightgbm(5000, 255))}
-if "LightGBM and RealMLP together" in MODELS:
-    FINAL |= {"LightGBM and RealMLP together": lambda: Together(5000, 255)}
 
 
 def fit_predict(build: Callable, train: pd.DataFrame, check: pd.DataFrame) -> np.ndarray:

@@ -7,7 +7,6 @@ on:
     branches: [main]
     paths:
       - "market/**"
-      - "requirements-deep.txt"
       - ".github/workflows/data.yml"
   workflow_dispatch:
 
@@ -24,8 +23,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-        with:
-          packages: -r requirements-dev.txt -r requirements-deep.txt
       - name: Test the cleaning rules
         run: python -m pytest tests/test_market.py -q
       - name: Download, standardize and check every dataset
