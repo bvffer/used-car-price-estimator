@@ -4,7 +4,7 @@
 
 > **Everything except the code is on Hugging Face now.**
 >
-> - **[Open the app](https://huggingface.co/spaces/bvffer/used-car-price-estimator)** (free, no sign-in; the first visit can take up to a minute)
+> - **[Open the app](https://huggingface.co/spaces/bvffer/used-car-price-estimator)** (free, no sign-in)
 > - **[Models, results, charts and full documentation](https://huggingface.co/bvffer/used-car-price-estimator)**
 > - **[The clean data](https://huggingface.co/datasets/bvffer/used-car-price-estimator)**, with all prices in US dollars
 
@@ -15,7 +15,7 @@ This repo has the code of two price models for used cars:
 | Data | 30 Kaggle datasets, cleaned into one table | One Kaggle file |
 | Training cars | About 1 million | 4,811 |
 | Code | `market/` | `car_price/` |
-| Used for | The "13 countries" page of the app | Pricing a car in the app |
+| Used for | The results page, and as a download | Pricing a car on the website |
 
 ## How it works
 
@@ -59,12 +59,12 @@ python run.py app
 
 | Command | What it does |
 |---|---|
-| `python run.py app` | Opens the app. The first time, it downloads the models from Hugging Face |
+| `python run.py app` | Opens the full Streamlit app with every chart. The first time, it downloads the models from Hugging Face |
 | `python run.py update` | Gets the latest models and results from Hugging Face |
 | `python run.py data` | Downloads the 30 datasets (about 1 GB unpacked) and builds the clean table |
 | `python run.py train` | Trains everything except the deep learning test |
 | `python run.py deep` | The deep learning test. It needs an Nvidia graphics card and `pip install -r requirements-deep.txt` |
-| `python run.py results` | Writes the results page and opens it |
+| `python run.py results` | Builds the website and opens its results page |
 | `python run.py test` | Checks the code style and runs the tests |
 
 Kaggle and Hugging Face need no account for this. If you only want the app, `requirements.txt` is enough.
@@ -83,8 +83,9 @@ car_price/            the Python package
 ├── evaluate.py       error measurements, price range, importance
 ├── insights.py       numbers for the data page
 ├── catalog.py        usual specs of each version, to fill the form
-├── light.py          prices cars without scikit-learn, for the browser
+├── light.py          prices cars without scikit-learn
 ├── site.py           writes the results page
+├── web.py            saves the winner as plain numbers for the website
 ├── charts.py         saves the analysis as pictures
 └── predict.py        loads the model and prices a car
 app_pages/            the six pages of the app
@@ -100,7 +101,7 @@ market/               the pipeline for many datasets
 └── ingest.py         download, checks, copies and saving
 huggingface/          downloads and uploads the models, and their description pages
 tests/                automatic checks
-web/                  page that runs the app in the browser, and the "moved" page
+web/                  the website: the form, the winning model in JavaScript, and the "moved" page
 .github/workflows/    tests, training and publishing
 ```
 
@@ -117,4 +118,6 @@ web/                  page that runs the app in the browser, and the "moved" pag
 
 The trainings pass their results to `huggingface.yml` and never write to this repo. There is no password in it: Hugging Face trusts that workflow through its Trusted Publishers setting.
 
-The app has no server. [Stlite](https://github.com/whitphx/stlite) runs Streamlit inside the visitor's browser.
+## The website
+
+It has no server and runs no training. `car_price/web.py` saves the winning model as plain numbers, and `web/price.js` calculates a price from them inside the visitor's browser. A test checks that JavaScript and Python give the same prices. The scores of all the other models are shown on the results page as text and pictures.

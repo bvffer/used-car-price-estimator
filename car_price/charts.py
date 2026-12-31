@@ -239,14 +239,15 @@ def draw(source: Path = ARTIFACTS_DIR, folder: Path = CHARTS_DIR) -> None:
     metrics = json.loads((source / METRICS_FILE).read_text(encoding="utf-8"))
     insights = json.loads((source / INSIGHTS_FILE).read_text(encoding="utf-8"))
     tests = pd.read_csv(source / PREDICTIONS_FILE)
-    market = json.loads((MARKET_DIR / MARKET_MODELS_FILE).read_text(encoding="utf-8"))
+    market = MARKET_DIR / MARKET_MODELS_FILE
     classes = json.loads((source / CLASSES_FILE).read_text(encoding="utf-8"))
     with mpl.rc_context(STYLE):
         album = Album(folder)
         data_charts(album, insights)
         model_charts(album, metrics, tests)
         category_charts(album, classes)
-        market_charts(album, market)
+        if market.exists():  # missing while that model is still training
+            market_charts(album, json.loads(market.read_text(encoding="utf-8")))
 
 
 if __name__ == "__main__":

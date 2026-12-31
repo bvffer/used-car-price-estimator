@@ -14,6 +14,7 @@ from car_price.config import (
     ARTIFACTS_DIR,
     CHARTS_DIR,
     CLASSES_FILE,
+    DEEP_FILE,
     HUB_PAGE,
     INSIGHTS_FILE,
     MARKET_DIR,
@@ -86,18 +87,8 @@ def picture(name: str, description: str) -> str:
     return f'<div class="scroll" tabindex="0" role="region" aria-label="{label}">{image}</div>'
 
 
-def market_section(market: dict, models: dict) -> str:
-    """The second dataset: many sources in one table."""
-    sources = market["sources"]
-    source_table = table(
-        ["Source", "Country", "Year", "Licence", "Downloaded", "Bad rows", "Copies", "Used"],
-        [[row["id"], row["country"], str(row["price_year"]), row["licence"], f"{row['downloaded']:,}",
-          f"{sum(row['removed'].values()):,}", f"{row['copies']:,}", f"{row['kept']:,}"] for row in sources],
-        "All data sources", 2,
-    )
-    skipped = table(["Dataset", "Why it was left out"], [[r["kaggle"], r["reason"]] for r in market["skipped"]],
-                    "Datasets that were left out", 2)
-    test = models["test"]
+def market_results(models: dict) -> str:
+    test, fewer, cars = models["test"], models["test_fewer_cars"], models["rows"]
     country_table = table(
         ["Country", "Test cars", "Middle price", "Average error", "Typical error"],
         [[row["country"], f"{row['cars']:,}", usd(row["middle_price"]), usd(row["mae"]),
@@ -108,38 +99,93 @@ def market_section(market: dict, models: dict) -> str:
         ["Trained on", "Average error on Indian cars"],
         [[row["data"], usd(row["mae"])] for row in models["india"]], "Test of the extra data",
     )
-    fewer, cars = models["test_fewer_cars"], models["rows"]
     size_table = table(
         ["Learned from", "Average error", "Typical error", "Within 20%"],
         [[f"{size:,} cars", usd(row["mae"]), f"{row['median_error_pct']:.1f}%", f"{row['within_20_pct']:.0f}%"]
          for size, row in ((cars["compared"], fewer), (cars["train"], test))],
         "Did more cars help?", 1, 1,
     )
-    return f"""<h2 id="market">{len(models['countries'])} countries, one model</h2>
-<p>{len(sources)} Kaggle datasets were cleaned and joined in one table, with the same columns, units, words and US
-dollars. Bad rows and copies were removed.</p>
-<dl>
-<div><dt>Rows downloaded</dt><dd>{sum(row['downloaded'] for row in sources):,}</dd></div>
-<div><dt>Passed every check</dt><dd>{sum(row['usable'] for row in sources):,}</dd></div>
-<div><dt>Used for training</dt><dd>{cars['train']:,}</dd></div>
-</dl>
-<p>The number of cars from each source is limited, so the largest ones cannot hide the smaller countries.</p>
-<h3>The result</h3>
-<p>{len(models['comparison'])} models were compared. <strong>{escape(models['chosen'])}</strong>
+    return f"""<p>{len(models['comparison'])} models were compared. <strong>{escape(models['chosen'])}</strong>
 was the best, with a
 typical error of <strong>{test['median_error_pct']:.1f}%</strong> and an average error of
-<strong>{usd(test['mae'])}</strong> on {models['rows']['test']:,} cars it had never seen.</p>
+<strong>{usd(test['mae'])}</strong> on {cars['test']:,} cars it had never seen.</p>
 {size_table}
 {picture("15_market_models", "Average error of every model on the cars of all countries")}
 {picture("16_market_countries", "Typical error in each country")}
 {country_table}
 <h3>Did the extra data help the Indian model?</h3>
-{india_table}
+{india_table}"""
+
+
+def deep_learning(result: dict | None) -> str:
+    """The deep learning test. It does not run on GitHub, so its results can be missing."""
+    if not result:
+        return ""
+    locked = result["tests"][-1]
+    scores = table(
+        ["Model", "Average error", "Typical error", "Within 20%", "Training time"],
+        [[name, usd(row["mae"]), f"{row['median_error_pct']:.1f}%", f"{row['within_20_pct']:.0f}%",
+          f"{row['seconds'] / 60:.1f} min"]
+         for name, row in locked["models"].items()],
+        "Deep learning test",
+    )
+    return f"""<h3>Would deep learning be better?</h3>
+<p>RealMLP, a neural network for tables, was tested on a computer with a graphics card
+({escape(result['machine']['Graphics card'])}). Each model learned from the same {locked['learned_from']:,} cars and was
+checked on the same {locked['tested_on']:,} others. RealMLP used its standard settings.</p>
+{scores}
+<p><a href="https://huggingface.co/{HUB_PAGE}/blob/main/deep-learning.md">Full deep learning report</a></p>"""
+
+
+MARKET_STEPS = """<h3>How this data was made</h3>
+<ol>
+<li><strong>Collecting.</strong> One settings file says how to read each dataset, so a new one needs no new code.</li>
+<li><strong>Same units and words.</strong> Miles became kilometers, and "3er", "3 serisi" and "320i" all became the BMW
+3 series.</li>
+<li><strong>US dollars.</strong> Each price uses the World Bank exchange rate of the year it was collected.</li>
+<li><strong>Empty columns.</strong> A version such as "1.6 TDI 110 PS DSG" also gives the engine, fuel, power and
+gearbox.</li>
+<li><strong>Weak records.</strong> Cars without a price, year, distance or known brand were removed, and so were new
+cars and impossible values.</li>
+<li><strong>Copies.</strong> The same car counts once, also when it is in two datasets.</li>
+<li><strong>A fair test.</strong> Some cars were locked away for the end. Listings of the same car always stay on one
+side.</li>
+</ol>"""
+
+
+def market_section(market: dict, models: dict | None, deep: dict | None) -> str:
+    """The second dataset: many sources in one table. The results are missing while the model is still training."""
+    sources = market["sources"]
+    source_table = table(
+        ["Source", "Country", "Year", "Licence", "Downloaded", "Bad rows", "Copies", "Published"],
+        [[row["id"], row["country"], str(row["price_year"]), row["licence"], f"{row['downloaded']:,}",
+          f"{sum(row['removed'].values()):,}", f"{row['copies']:,}", f"{row['kept']:,}"] for row in sources],
+        "All data sources", 2,
+    )
+    skipped = table(["Dataset", "Why it was left out"], [[r["kaggle"], r["reason"]] for r in market["skipped"]],
+                    "Datasets that were left out", 2)
+    results = market_results(models) if models else (
+        "<p>The final model is still training on GitHub Actions. Its results will appear here.</p>")
+    return f"""<h2 id="market">{len({row['country'] for row in sources})} countries, one model</h2>
+<p>{len(sources)} Kaggle datasets were cleaned and joined in one table, with the same columns, units, words and US
+dollars. Bad rows and copies were removed.</p>
+<dl>
+<div><dt>Rows downloaded</dt><dd>{sum(row['downloaded'] for row in sources):,}</dd></div>
+<div><dt>Passed every check</dt><dd>{sum(row['usable'] for row in sources):,}</dd></div>
+<div><dt>Chosen for the model</dt><dd>{market['training_rows']:,}</dd></div>
+</dl>
+<p>The number of cars from each source is limited, so the largest ones cannot hide the smaller countries.</p>
+<h3>The result</h3>
+{results}
+{deep_learning(deep)}
+{MARKET_STEPS}
 <details><summary>All {len(sources)} sources</summary>{source_table}</details>
 <details><summary>{len(market['skipped'])} datasets that were checked and left out</summary>{skipped}</details>"""
 
 
-def page(metrics: dict, insights: dict, classes: dict, market: dict, market_models: dict) -> str:
+def page(
+    metrics: dict, insights: dict, classes: dict, market: dict, market_models: dict | None, deep: dict | None,
+) -> str:
     chosen, models, rows = metrics["chosen"], metrics["comparison"], insights["rows"]
     result, effects = metrics["test"][chosen], insights["like_for_like"]
     methods, best_method = classes["comparison"], classes["comparison"][0]
@@ -147,6 +193,7 @@ def page(metrics: dict, insights: dict, classes: dict, market: dict, market_mode
     baseline = next(row for row in models if row["family"] == "Baseline")
     settings = ", ".join(f"{name} = {value}" for name, value in metrics["settings"].items()) or "starting settings"
     test_cars, train_cars = f"{metrics['rows']['test']:,}", f"{metrics['rows']['train']:,}"
+    countries = len({row["country"] for row in market["sources"]})
     low, middle, high = (usd(edge) for edge in classes["edges"])
 
     model_table = table(
@@ -188,26 +235,25 @@ def page(metrics: dict, insights: dict, classes: dict, market: dict, market_mode
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Used car price estimator: results</title>
-<meta name="description" content="Used car prices in {len(market_models['countries'])} countries: results and charts.">
+<meta name="description" content="Used car prices in {countries} countries: results and charts.">
 <style>{STYLE}</style>
 </head>
 <body>
 <main>
 <header>
 <h1>What is a used car worth?</h1>
-<p>One model learned from {market_models['rows']['train']:,} used cars in
-{len(market_models['countries'])} countries, and a
-smaller one from {rows['used']:,} cars in India.
+<p>One model for {countries} countries, with {market['training_rows']:,} used cars, and a smaller one for
+{rows['used']:,} cars in India.
 These are the results, in US dollars.</p>
-<nav aria-label="Sections"><a href="#market">{len(market_models['countries'])} countries</a> <a href="#price">India</a>
+<nav aria-label="Sections"><a href="#market">{countries} countries</a> <a href="#price">India</a>
 <a href="#categories">Categories</a> <a href="#data">What moves the price</a>
 <a href="#method">How it was made</a> <a href="{REPO}">Code on GitHub</a></nav>
 </header>
 
-{market_section(market, market_models)}
+{market_section(market, market_models, deep)}
 
 <h2 id="price">The Indian model</h2>
-<p>The app uses this smaller model to price a car.</p>
+<p>The website uses this smaller model to price a car. The other models are only shown here.</p>
 <p>The best model is <strong>{escape(chosen)}</strong>. It was tested once on {test_cars} cars it had never seen.</p>
 <dl>
 <div><dt>Average error</dt><dd>{usd(result['mae'])}</dd></div>
@@ -290,16 +336,17 @@ You can also <a href="../">price a car in the app</a>.</p></footer>
 
 
 def write(target: Path = SITE_DIR, source: Path = ARTIFACTS_DIR, charts: Path = CHARTS_DIR) -> Path:
-    market, market_models = (
-        json.loads((MARKET_DIR / name).read_text(encoding="utf-8"))
-        for name in (MARKET_REPORT_FILE, MARKET_MODELS_FILE)
+    market = json.loads((MARKET_DIR / MARKET_REPORT_FILE).read_text(encoding="utf-8"))
+    market_models, deep = (
+        json.loads(file.read_text(encoding="utf-8")) if file.exists() else None
+        for file in (MARKET_DIR / MARKET_MODELS_FILE, MARKET_DIR / DEEP_FILE)
     )
     metrics, insights, classes = (
         json.loads((source / name).read_text(encoding="utf-8"))
         for name in (METRICS_FILE, INSIGHTS_FILE, CLASSES_FILE)
     )
     target.mkdir(parents=True, exist_ok=True)
-    (target / "index.html").write_text(page(metrics, insights, classes, market, market_models), encoding="utf-8")
+    (target / "index.html").write_text(page(metrics, insights, classes, market, market_models, deep), encoding="utf-8")
     shutil.copytree(charts, target / "charts", dirs_exist_ok=True)
     return target
 

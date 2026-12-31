@@ -17,8 +17,8 @@ comparison = pd.DataFrame(metrics["comparison"])
 chosen = metrics["chosen"]
 result = metrics["test"][chosen]
 data, market = estimator.market_data, estimator.market_models
-sources, cars = data["sources"], market["rows"]
-countries = len(market["countries"])
+sources = data["sources"]
+countries = len({row["country"] for row in sources})
 
 
 def usd(value: float) -> str:
@@ -37,7 +37,7 @@ st.header(f"Part 1: {countries} countries")
 a, b, c = st.columns(3)
 a.metric("Rows downloaded", f"{sum(row['downloaded'] for row in sources):,}")
 b.metric("Cars that passed every check", f"{sum(row['usable'] for row in sources):,}")
-c.metric("Cars used for training", f"{cars['train']:,}")
+c.metric("Cars chosen for the model", f"{data['training_rows']:,}")
 
 st.subheader("Collecting")
 st.write(
@@ -66,16 +66,21 @@ st.write(
 )
 
 st.subheader("Models")
-st.write(
-    f"{len(market['comparison'])} models were compared with cross-validation on {cars['compared']:,} cars. "
-    f"**{market['chosen']}** won and then learned from {cars['train']:,} cars. {cars['test']:,} other cars were locked "
-    "away and used once, at the end. Listings of the same car always stay together, so no car is on both sides."
-)
-fewer, more = market["test_fewer_cars"], market["test"]
-st.dataframe(pd.DataFrame([
-    (f"{size:,} cars", exact(row["mae"]), f"{row['median_error_pct']:.1f}%", f"{row['within_20_pct']:.0f}%")
-    for size, row in ((cars["compared"], fewer), (cars["train"], more))
-], columns=["Learned from", "Average error", "Typical error", "Within 20%"]), hide_index=True, width="stretch")
+if market:
+    cars = market["rows"]
+    st.write(
+        f"{len(market['comparison'])} models were compared with cross-validation on {cars['compared']:,} cars. "
+        f"**{market['chosen']}** won and then learned from {cars['train']:,} cars. {cars['test']:,} other cars were "
+        "locked away and used once, at the end. Listings of the same car always stay together, so no car is on "
+        "both sides."
+    )
+    fewer, more = market["test_fewer_cars"], market["test"]
+    st.dataframe(pd.DataFrame([
+        (f"{size:,} cars", exact(row["mae"]), f"{row['median_error_pct']:.1f}%", f"{row['within_20_pct']:.0f}%")
+        for size, row in ((cars["compared"], fewer), (cars["train"], more))
+    ], columns=["Learned from", "Average error", "Typical error", "Within 20%"]), hide_index=True, width="stretch")
+else:
+    st.info("The final model is still training. Its results will appear here.", icon=":material/hourglass_top:")
 st.page_link("app_pages/market.py", label="See the results for each country", icon=":material/public:")
 
 if deep := estimator.deep_learning:
@@ -94,7 +99,7 @@ if deep := estimator.deep_learning:
 
 st.header("Part 2: India")
 st.write(
-    "This is the model that prices a car in this app. It is small enough to run in a browser, and its file has details "
+    "This is the model that prices a car. It is small enough to run on a website, and its file has details "
     "that most other sources do not have, such as the city and the number of owners."
 )
 
@@ -227,8 +232,8 @@ st.dataframe(pd.DataFrame([
     ("Publish on Hugging Face", "After each training", "Uploads the models, the data and this app."),
 ], columns=["GitHub workflow", "When", "What it does"]), hide_index=True, width="stretch")
 st.write(
-    "The website has no server. Stlite runs Streamlit and the model inside your browser, so the first visit is slower "
-    "and hosting is free. The model is saved as plain numbers, so the browser does not download scikit-learn."
+    "The public website runs only the winning model, as plain JavaScript in the visitor's browser. It has no server, "
+    "and a test checks that its prices match the Python model. This Streamlit app runs on your own computer."
 )
 
 st.header("Limits")

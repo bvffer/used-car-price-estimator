@@ -13,6 +13,7 @@ metrics: [mae, r_squared]
 
 **[Open the app](https://huggingface.co/spaces/bvffer/used-car-price-estimator)** · **[The data](https://huggingface.co/datasets/bvffer/used-car-price-estimator)** · **[The code]({{GITHUB}})**
 
+<!-- trained -->
 There are two models. Both give prices in US dollars.
 
 | | {{MC}} countries | India |
@@ -25,9 +26,17 @@ There are two models. Both give prices in US dollars.
 | Within 20% of the real price | {{WW}} | {{W20}} |
 
 The errors come from cars that the models never saw. The first model has the harder task: {{MC}} countries, and more expensive cars.
+<!-- end -->
+<!-- training -->
+There are two models. Both give prices in US dollars.
+
+- **{{MC}} countries:** this model is still training, with {{WKEPT}} cars. The file and its results will appear here.
+- **India** (`india/`): the best of {{N}} models is {{CHOSEN}}, which learned from {{TRAIN}} cars. On cars it never saw, its typical error is **{{TYP}}** and its average error {{MAE}}. {{W20}} of its prices are within 20% of the real one.
+<!-- end -->
 
 ## Part 1: {{MC}} countries
 
+<!-- trained -->
 ```mermaid
 flowchart LR
     A[{{MS}} Kaggle datasets<br/>{{MD}} rows] --> B[Same columns, units,<br/>words and US dollars]
@@ -39,6 +48,7 @@ flowchart LR
     G --> H[Final test]
     E --> H
 ```
+<!-- end -->
 
 ### Cleaning
 
@@ -54,7 +64,7 @@ flowchart LR
 <details>
 <summary>All {{MS}} sources</summary>
 
-| Source | Country | Licence | Downloaded | Bad rows | Copies | Used |
+| Source | Country | Licence | Downloaded | Bad rows | Copies | Published |
 |---|---|---|---:|---:|---:|---:|
 {{MTABLE}}
 
@@ -66,16 +76,22 @@ flowchart LR
 
 ### The models
 
+<!-- trained -->
 {{WN}} models were compared with cross-validation on {{WCOMP}} cars:
 
 {{WTABLE}}
 
 ![Average error of each model](charts/15_market_models.png)
+<!-- end -->
+<!-- training -->
+The final comparison is still running. These are the main parts:
+<!-- end -->
 
 - **Version words.** A linear model gives every word of the version text a value, such as "quattro" or "gti", in general and in each country.
 - **LightGBM** gets that first price together with age, distance, power and the other columns, and corrects it. It is trained directly on the average error, so odd prices pull less on it.
 - **Deep learning.** RealMLP, a neural network for tables, was tested separately on a computer with a graphics card. See the [deep learning report](deep-learning.md).
 
+<!-- trained -->
 ### Did more data help?
 
 The same method, tested on the same {{WTEST}} locked cars:
@@ -92,11 +108,13 @@ Listings of the same car always stay together, so a car is never in both the tra
 {{WCOUNTRIES}}
 
 ![Typical error in each country](charts/16_market_countries.png)
+<!-- end -->
 
 ## Part 2: India
 
-The app uses this model, because it is small enough to run in a browser. It learned from one file with more details for each car, such as the city and the number of owners.
+The website uses this model, because it is small enough to run in a browser. It learned from one file with more details for each car, such as the city and the number of owners.
 
+<!-- trained -->
 ### Did the large dataset help this model?
 
 The same method was tested on the same Indian cars, and only the training data changed:
@@ -104,6 +122,7 @@ The same method was tested on the same Indian cars, and only the training data c
 | Trained on | Average error on Indian cars |
 |---|---:|
 {{WINDIA}}
+<!-- end -->
 
 ### How it was made
 
@@ -197,6 +216,7 @@ For the same car with one thing different:
 ![Which brands lose value slowest](charts/04_value_by_brand.png)
 ![What the model looks at](charts/10_feature_importance.png)
 
+<!-- trained -->
 ## How to use it
 
 The model needs the code from the [GitHub repo]({{GITHUB}}). A `.joblib` file can run code when it is opened, so only open files from people you trust.
@@ -223,6 +243,7 @@ car = add_features(pd.DataFrame([{
 }]))
 print(np.exp(model.predict(car))[0])  # US dollars
 ```
+<!-- end -->
 
 ## Limits
 

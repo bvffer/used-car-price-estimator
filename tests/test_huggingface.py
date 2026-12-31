@@ -20,7 +20,6 @@ def test_every_page_is_filled_in(tmp_path):
     for name in ("model", "dataset", "space"):
         text = (tmp_path / name / "README.md").read_text(encoding="utf-8")
         assert text.startswith("---\n")
-    assert (tmp_path / "model" / "results.json").exists()
     assert (tmp_path / "dataset" / "cars.csv.gz").exists()
 
 
@@ -39,3 +38,14 @@ def test_the_report_page_knows_every_name(tmp_path):
     values = build.deep_facts({"machine": {}, "together": 1, "seconds": 1, "tests": [test, test]})
     build.write_page("deep-learning", tmp_path, values, "deep-learning.md")
     assert "{{" not in (tmp_path / "deep-learning.md").read_text(encoding="utf-8")
+
+
+def test_parts_that_need_the_results_are_hidden_before_training(tmp_path, monkeypatch):
+    (tmp_path / "page.md").write_text(
+        "<!-- trained -->\nerror {{WMAE}}\n<!-- end -->\n<!-- training -->\nwait\n<!-- end -->\nend\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(build, "HERE", tmp_path)
+    for values, expected in (({}, "wait\nend\n"), ({"WMAE": "$1"}, "error $1\nend\n")):
+        build.write_page("page", tmp_path / "out", values)
+        assert (tmp_path / "out" / "README.md").read_text(encoding="utf-8") == expected

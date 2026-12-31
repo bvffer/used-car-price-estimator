@@ -55,8 +55,8 @@ def read(path: Path) -> dict:
 
 
 def market_facts() -> dict[str, object]:
-    report, models = read(MARKET_DIR / MARKET_REPORT_FILE), read(MARKET_DIR / MARKET_MODELS_FILE)
-    sources, test, fewer, cars = report["sources"], models["test"], models["test_fewer_cars"], models["rows"]
+    report = read(MARKET_DIR / MARKET_REPORT_FILE)
+    sources = report["sources"]
 
     def link(source: dict) -> str:
         return f"[{source['id']}](https://www.kaggle.com/datasets/{source['kaggle']})"
@@ -72,6 +72,16 @@ def market_facts() -> dict[str, object]:
             [link(row), row["country"], row["price_year"], row["licence"], f"{row['kept']:,}"] for row in sources
         ]),
         "WUSABLE": f"{sum(row['usable'] for row in sources):,}", "WKEPT": f"{report['training_rows']:,}",
+    }
+
+
+def result_facts() -> dict[str, object]:
+    """The results for all countries. Empty while that model is still training."""
+    if not (MARKET_DIR / MARKET_MODELS_FILE).exists():
+        return {}
+    models = read(MARKET_DIR / MARKET_MODELS_FILE)
+    test, fewer, cars = models["test"], models["test_fewer_cars"], models["rows"]
+    return {
         "WCOMP": f"{cars['compared']:,}", "WTRAIN": f"{cars['train']:,}", "WTEST": f"{cars['test']:,}",
         "WBEST": models["chosen"], "WN": len(models["comparison"]),
         "WMAE": usd(test["mae"]), "WTYP": percent(test["median_error_pct"]), "WW": f"{test['within_20_pct']:.0f}%",
@@ -159,11 +169,15 @@ def deep_facts(result: dict) -> dict[str, object]:
 
 
 def facts() -> dict[str, object]:
-    return {"GITHUB": GITHUB, **market_facts(), **indian_facts(), **category_facts()}
+    return {"GITHUB": GITHUB, **market_facts(), **result_facts(), **indian_facts(), **category_facts()}
 
 
 def write_page(name: str, folder: Path, values: dict[str, object], file: str = "README.md") -> None:
     text = (HERE / f"{name}.md").read_text(encoding="utf-8")
+    # Parts between "<!-- trained -->" and "<!-- end -->" need the results, and "<!-- training -->" is for before that.
+    hidden = "training" if "WMAE" in values else "trained"
+    text = re.sub(rf"<!-- {hidden} -->\n.*?<!-- end -->\n", "", text, flags=re.DOTALL)
+    text = re.sub(r"<!-- (trained|training|end) -->\n", "", text)
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", str(value))
     # "{{ }}" is also the shape of a hexagon in Mermaid, so only names in capitals count.
@@ -177,7 +191,8 @@ def build(target: Path = TARGET) -> Path:
     values = facts()
     for name in ("model", "dataset", "space"):
         write_page(name, target / name, values)
-    shutil.copy(MARKET_DIR / MARKET_MODELS_FILE, target / "model" / RESULTS_FILE)
+    if (MARKET_DIR / MARKET_MODELS_FILE).exists():
+        shutil.copy(MARKET_DIR / MARKET_MODELS_FILE, target / "model" / RESULTS_FILE)
     if (MARKET_DIR / DEEP_FILE).exists():  # this test does not run on GitHub
         write_page("deep-learning", target / "model", deep_facts(read(MARKET_DIR / DEEP_FILE)), "deep-learning.md")
         shutil.copy(MARKET_DIR / DEEP_FILE, target / "model" / DEEP_FILE)

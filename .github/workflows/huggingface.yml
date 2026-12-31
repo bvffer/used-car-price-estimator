@@ -7,12 +7,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "app_pages/**"
       - "car_price/**"
       - "huggingface/**"
-      - "web/index.html"
-      - "streamlit_app.py"
-      - ".streamlit/config.toml"
+      - "web/**"
       - ".github/workflows/huggingface.yml"
   workflow_dispatch:
     inputs:
@@ -41,9 +38,8 @@ jobs:
       - name: Put the files together
         run: |
           python -m huggingface.build
-          python -m car_price.site
-          cp -r _site/results web/index.html .streamlit/config.toml _huggingface/space/
-          zip -qr _huggingface/space/app.zip streamlit_app.py app_pages car_price artifacts market_data/*.json
+          python -m car_price.web
+          cp -r _site/. _huggingface/space/
       - name: Upload the model
         env:
           HF_OIDC_RESOURCE: ${{ env.PAGE }}
@@ -55,4 +51,4 @@ jobs:
       - name: Upload the app
         env:
           HF_OIDC_RESOURCE: spaces/${{ env.PAGE }}
-        run: hf upload "$PAGE" _huggingface/space . --repo-type space --commit-message "Update from ${GITHUB_SHA::7}"
+        run: hf upload "$PAGE" _huggingface/space . --repo-type space --delete app.zip --delete config.toml --commit-message "Update from ${GITHUB_SHA::7}"

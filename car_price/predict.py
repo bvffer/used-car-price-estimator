@@ -129,8 +129,10 @@ class Estimator:
         return json.loads((MARKET_DIR / MARKET_REPORT_FILE).read_text(encoding="utf-8"))
 
     @cached_property
-    def market_models(self) -> dict:
-        return json.loads((MARKET_DIR / MARKET_MODELS_FILE).read_text(encoding="utf-8"))
+    def market_models(self) -> dict | None:
+        """The results for all countries, or None while that model is still training."""
+        file = MARKET_DIR / MARKET_MODELS_FILE
+        return json.loads(file.read_text(encoding="utf-8")) if file.exists() else None
 
     @cached_property
     def deep_learning(self) -> dict | None:
