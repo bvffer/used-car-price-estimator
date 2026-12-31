@@ -22,7 +22,7 @@ def test_like_for_like_finds_a_known_effect():
         "model": model, "fuel": "Petrol", "transmission": "Manual", "age": age,
         "kilometers": random.uniform(10_000, 90_000, 80),
         "owner": random.choice(["First", "Second", "Third"], 80),
-        "price_lakh": np.where(model == "Cheap", 3.0, 30.0) * 0.9**age,
+        "price_usd": np.where(model == "Cheap", 3_000.0, 30_000.0) * 0.9**age,
     })
     effects = like_for_like(cars)
     assert effects["one_year_older"] == -10.0

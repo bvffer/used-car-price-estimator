@@ -14,7 +14,7 @@ def _summary(cars: pd.DataFrame, by: str) -> pd.DataFrame:
     table = prices.quantile([0.25, 0.5, 0.75]).unstack()
     table.columns = ["low", "median", "high"]
     table["cars"] = prices.size()
-    return table[table["cars"] >= MIN_CARS].round(2).reset_index(names="group")
+    return table[table["cars"] >= MIN_CARS].round(0).reset_index(names="group")
 
 
 def like_for_like(cars: pd.DataFrame) -> dict[str, float]:
@@ -59,8 +59,8 @@ def build_insights(raw: pd.DataFrame, cars: pd.DataFrame) -> dict:
     """Everything the data page shows, ready to be saved as JSON."""
     by_age = _summary(cars, "age")
     by_age["group"] = (DATA_YEAR - by_age["group"]).astype(int)
-    edges = [0, 2, 4, 6, 8, 10, 15, 20, 30, 50, np.inf]
-    labels = ["0-2", "2-4", "4-6", "6-8", "8-10", "10-15", "15-20", "20-30", "30-50", "50+"]
+    edges = [0, 2_000, 4_000, 6_000, 8_000, 10_000, 15_000, 20_000, 30_000, 50_000, np.inf]
+    labels = ["0-2k", "2-4k", "4-6k", "6-8k", "8-10k", "10-15k", "15-20k", "20-30k", "30-50k", "50k+"]
     price_bands = pd.cut(cars[TARGET], edges, labels=labels).value_counts(sort=False)
     correlation = cars[[*NUMERIC, TARGET]].corr("spearman")[TARGET].drop(TARGET)
 

@@ -22,11 +22,11 @@ FEATURE_GROUPS = {
     "Owner": ["owner"],
     "City": ["city"],
 }
-PRICE_EDGES = [0, 3, 6, 10, 25, np.inf]
+PRICE_EDGES = [0, 3_000, 6_000, 10_000, 25_000, np.inf]
 
 
 def scores(actual: pd.Series, predicted: np.ndarray) -> dict[str, float]:
-    """The error measurements used everywhere in this project. Prices are in lakh."""
+    """The error measurements used everywhere in this project. Prices are in dollars."""
     actual = np.asarray(actual, dtype=float)
     error = np.abs(predicted - actual)
     relative = error / actual

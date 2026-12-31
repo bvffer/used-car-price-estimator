@@ -14,6 +14,7 @@ from car_price.config import (
     MODEL_NAME,
     TARGET,
     TRIM,
+    USD_PER_LAKH,
 )
 
 REQUIRED_COLUMNS = {
@@ -133,7 +134,7 @@ def clean(raw: pd.DataFrame) -> pd.DataFrame:
         "owner": raw["Owner_Type"].str.strip(),
         MODEL_NAME: names.str[0] + " " + names.str[1],
         TRIM: names.str[2],
-        TARGET: pd.to_numeric(raw["Price"], errors="coerce").astype(float),
+        TARGET: pd.to_numeric(raw["Price"], errors="coerce").astype(float) * USD_PER_LAKH,
     })
     cars = cars.replace([np.inf, -np.inf], np.nan)
     keep = (cars[TARGET] > 0) & (cars["age"] >= 0) & cars["kilometers"].between(1, MAX_KILOMETERS)

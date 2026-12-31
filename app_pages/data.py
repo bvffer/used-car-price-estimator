@@ -4,7 +4,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import colors, convert, currency_picker, get_estimator, money, show_chart
+from app_pages.shared import colors, get_estimator, money_md, show_chart
 
 insights = get_estimator().insights
 rows, effects = insights["rows"], insights["like_for_like"]
@@ -14,22 +14,13 @@ st.write(
     f"The data has {rows['used']:,} cars with a price: {rows['models']} models from {rows['brands']} brands, "
     "in 11 Indian cities."
 )
-currency = currency_picker()
-number = "$,.0f" if currency == "USD" else ".2f"
-
-
-def price_table(name: str) -> pd.DataFrame:
-    table = pd.DataFrame(insights[name])
-    for column in ("low", "median", "high"):
-        table[column] = table[column].map(lambda value: convert(value, currency))
-    return table
 
 
 tooltip = [
     alt.Tooltip("group", title="Group"),
-    alt.Tooltip("median", title="Middle price", format=number),
-    alt.Tooltip("low", title="A quarter cost less than", format=number),
-    alt.Tooltip("high", title="A quarter cost more than", format=number),
+    alt.Tooltip("median", title="Middle price", format="$,.0f"),
+    alt.Tooltip("low", title="A quarter cost less than", format="$,.0f"),
+    alt.Tooltip("high", title="A quarter cost more than", format="$,.0f"),
     alt.Tooltip("cars", title="Cars", format=","),
 ]
 
@@ -45,10 +36,10 @@ st.write(
 )
 
 st.subheader("Newer cars cost more, but the gap between cars grows too")
-by_year = price_table("by_year")
+by_year = pd.DataFrame(insights["by_year"])
 base = alt.Chart(by_year).encode(x=alt.X("group:Q", title="Year the car was made", axis=alt.Axis(format="d")))
 area = base.mark_area(color=colors()["main"], opacity=0.2).encode(
-    y=alt.Y("low", title=f"Price ({currency})", axis=alt.Axis(format=number)), y2="high"
+    y=alt.Y("low", title="Price (USD)", axis=alt.Axis(format="$,.0f")), y2="high"
 )
 line = base.mark_line(color=colors()["main"], strokeWidth=2, point={"size": 60, "color": colors()["main"]}).encode(
     y="median", tooltip=tooltip
@@ -79,10 +70,10 @@ groups = {
     "Brand": "by_brand", "Gearbox": "by_transmission", "Fuel": "by_fuel", "Owner": "by_owner", "City": "by_city",
 }
 group = st.segmented_control("Group by", list(groups), default="Brand", required=True)
-table = price_table(groups[group])
+table = pd.DataFrame(insights[groups[group]])
 base = alt.Chart(table).encode(y=alt.Y("group", sort=list(table["group"]), title=None))
 ranges = base.mark_rule(color=colors()["main"], strokeWidth=6, opacity=0.3).encode(
-    x=alt.X("low", title=f"Price ({currency})", axis=alt.Axis(format=number)), x2="high", tooltip=tooltip
+    x=alt.X("low", title="Price (USD)", axis=alt.Axis(format="$,.0f")), x2="high", tooltip=tooltip
 )
 dots = base.mark_point(color=colors()["main"], size=110, filled=True, opacity=1).encode(x="median", tooltip=tooltip)
 show_chart(ranges + dots)
@@ -101,15 +92,15 @@ st.subheader("How the prices are spread")
 bands = pd.DataFrame(insights["price_bands"])
 show_chart(
     alt.Chart(bands).mark_bar(color=colors()["main"], cornerRadiusEnd=4).encode(
-        x=alt.X("band", sort=None, title="Price in lakh rupees", axis=alt.Axis(labelAngle=0)),
+        x=alt.X("band", sort=None, title="Price (USD)", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("cars", title="Cars"),
-        tooltip=[alt.Tooltip("band", title="Lakh rupees"), alt.Tooltip("cars", title="Cars", format=",")],
+        tooltip=[alt.Tooltip("band", title="Price (USD)"), alt.Tooltip("cars", title="Cars", format=",")],
     )
 )
 price = insights["price"]
 st.write(
-    f"Most cars are cheap and a few are very expensive. The middle price is {money(price['median'], currency)}, but "
-    f"the average is {money(price['mean'], currency)} because of the expensive ones. For this reason the models learn "
+    f"Most cars are cheap and a few are very expensive. The middle price is {money_md(price['median'])}, but "
+    f"the average is {money_md(price['mean'])} because of the expensive ones. For this reason the models learn "
     "the logarithm of the price, so a 10% mistake counts the same on a cheap car and on an expensive one."
 )
 

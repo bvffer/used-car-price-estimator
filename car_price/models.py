@@ -21,7 +21,7 @@ from sklearn.linear_model import BayesianRidge, ElasticNet, HuberRegressor, Lass
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.svm import SVR, LinearSVR
 from sklearn.tree import DecisionTreeRegressor
 from xgboost import XGBRegressor
@@ -124,7 +124,10 @@ CANDIDATES = [
         "SVR", KERNEL, scaled_table, lambda: SVR(C=10, gamma=0.01, epsilon=0.05, cache_size=500),
         {"C": [3, 10, 30], "gamma": [0.003, 0.006, 0.01], "epsilon": [0.03, 0.05, 0.1]},
     ),
+    # A network learns badly from numbers far from zero, so it also gets the log price scaled.
     Candidate("Neural network", NEURAL, scaled_table,
-              lambda: MLPRegressor(hidden_layer_sizes=(64, 32), alpha=1.0, learning_rate_init=0.002, max_iter=300,
-                                   early_stopping=True, random_state=R)),
+              lambda: TransformedTargetRegressor(
+                  MLPRegressor(hidden_layer_sizes=(64, 32), alpha=1.0, learning_rate_init=0.002, max_iter=300,
+                               early_stopping=True, random_state=R),
+                  transformer=StandardScaler())),
 ]

@@ -6,8 +6,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import colors, convert, currency_picker, get_estimator, money, show_chart
-from car_price.config import DATA_YEAR, MAX_KILOMETERS, USD_PER_LAKH
+from app_pages.shared import colors, get_estimator, money, money_md, show_chart
+from car_price.config import DATA_YEAR, MAX_KILOMETERS
 from car_price.predict import Car, spec
 
 estimator = get_estimator()
@@ -17,9 +17,8 @@ coverage = estimator.metrics["range"]["test_coverage"]
 st.title("What is this used car worth?")
 st.write(
     f"Get a price range, not just one number, for cars sold in India up to {DATA_YEAR}. "
-    "It learned from 6,014 real listings."
+    f"It learned from {estimator.insights['rows']['used']:,} real listings."
 )
-currency = currency_picker()
 
 left, right = st.columns(2)
 brands = sorted(catalog["brand"].unique())
@@ -30,26 +29,32 @@ model = right.selectbox(
     "Model", list(by_count.index), format_func=lambda name: name.removeprefix(f"{brand} "),
     help="Most common models first.",
 )
-versions = brand_rows[brand_rows["model"] == model].sort_values("cars_seen", ascending=False)
-row = left.selectbox(
-    "Fuel and gearbox", list(versions.index),
-    format_func=lambda index: f"{versions.loc[index, 'fuel']}, {versions.loc[index, 'transmission'].lower()}",
+model_rows = brand_rows[brand_rows["model"] == model]
+gearboxes = model_rows.groupby(["fuel", "transmission"])["cars_seen"].sum().sort_values(ascending=False)
+fuel, transmission = left.selectbox(
+    "Fuel and gearbox", list(gearboxes.index), format_func=lambda pair: f"{pair[0]}, {pair[1].lower()}"
+)
+versions = model_rows[(model_rows["fuel"] == fuel) & (model_rows["transmission"] == transmission)]
+versions = versions.sort_values(["cars_seen", "trim"], ascending=[False, True])
+row = right.selectbox(
+    "Version", list(versions.index), format_func=lambda index: versions.loc[index, "trim"] or "Standard",
+    help="The version changes the equipment, so it changes the price. Most common first.",
 )
 version = versions.loc[row]
-first_year, last_year = int(version["first_year"]), int(version["last_year"])
-year = right.number_input(
-    "Year", min_value=1998, max_value=DATA_YEAR, value=(first_year + last_year + 1) // 2, key=f"year_{row}",
-    help=f"The model saw this version from {first_year} to {last_year}.",
+first_year, last_year = int(versions["first_year"].min()), int(versions["last_year"].max())
+year = left.number_input(
+    "Year", min_value=1998, max_value=DATA_YEAR, value=int(version["first_year"] + version["last_year"] + 1) // 2,
+    key=f"year_{row}", help=f"The model saw this car from {first_year} to {last_year}.",
 )
-kilometers = left.number_input(
+kilometers = right.number_input(
     "Kilometers driven", min_value=500, max_value=MAX_KILOMETERS, value=50_000, step=5_000
 )
-owner = right.selectbox("Owner", ["First", "Second", "Third", "Fourth & Above"])
+owner = left.selectbox("Owner", ["First", "Second", "Third", "Fourth & Above"])
 cities = sorted(row["group"] for row in estimator.insights["by_city"])
-city = left.selectbox("City", cities, index=cities.index("Mumbai"))
-asking = right.number_input(
-    f"Asking price ({currency}), optional", min_value=0.0, value=None,
-    step=500.0 if currency == "USD" else 0.5, placeholder="Check if a price is fair",
+city = right.selectbox("City", cities, index=cities.index("Mumbai"))
+asking = st.number_input(
+    "Asking price (USD), optional", min_value=0.0, value=None,
+    step=500.0, placeholder="Check if a price is fair",
 )
 
 with st.expander("Engine details (already filled in)"):
@@ -63,22 +68,21 @@ with st.expander("Engine details (already filled in)"):
     )
 
 car = Car(
-    brand=brand, model=model, fuel=version["fuel"], transmission=version["transmission"], year=int(year),
+    brand=brand, model=model, trim=version["trim"], fuel=fuel, transmission=transmission, year=int(year),
     kilometers=float(kilometers), owner=owner, city=city, engine_cc=engine, power_bhp=power, seats=seats,
     fuel_economy_kmpl=economy,
 )
 estimate = estimator.estimate(car)[0]
 
 with st.container(border=True):
-    st.metric("Estimated price", money(estimate.price, currency))
-    st.write(f"Usual range: **{money(estimate.low, currency)} to {money(estimate.high, currency)}**")
+    st.metric("Estimated price", money(estimate.price))
+    st.write(f"Usual range: **{money_md(estimate.low)} to {money_md(estimate.high)}**")
     st.caption(
-        f"In a test on cars the model had never seen, {coverage:.0%} really sold inside this kind of range."
+        f"In a test on cars the model had never seen, {coverage:.0%} had a real price inside this kind of range."
     )
     if asking:
-        asking_lakh = asking / USD_PER_LAKH if currency == "USD" else asking
-        gap = abs(asking_lakh / estimate.price - 1)
-        verdict = estimate.judge(asking_lakh)
+        gap = abs(asking / estimate.price - 1)
+        verdict = estimate.judge(asking)
         if verdict == "inside":
             st.success("The asking price is inside the usual range.", icon=":material/check:")
         elif verdict == "above":
@@ -115,11 +119,10 @@ else:
 
 curve = pd.DataFrame({
     what: values,
-    "Price": [convert(item.price, currency) for item in estimator.estimate(*others)],
+    "Price": [item.price for item in estimator.estimate(*others)],
 })
-number = "$,.0f" if currency == "USD" else ".2f"
-tooltip = [alt.Tooltip(what), alt.Tooltip("Price", format=number, title=f"Price ({currency})")]
-price_axis = alt.Axis(format=number, title=f"Price ({currency})")
+tooltip = [alt.Tooltip(what), alt.Tooltip("Price", format="$,.0f", title="Price (USD)")]
+price_axis = alt.Axis(format="$,.0f", title="Price (USD)")
 if what in ("Year", "Kilometers"):
     axis = alt.Axis(format="d" if what == "Year" else ",", title=what, tickMinStep=1)
     base = alt.Chart(curve).encode(

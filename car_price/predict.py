@@ -36,6 +36,7 @@ class Car:
     kilometers: float
     owner: str
     city: str
+    trim: str = ""
     engine_cc: float | None = None
     power_bhp: float | None = None
     seats: float | None = None
@@ -50,7 +51,7 @@ class Car:
 
 @dataclass(frozen=True)
 class Estimate:
-    """A price in lakh and the range that most similar cars sell in."""
+    """A price in dollars and the range that most similar cars sell in."""
 
     price: float
     low: float
@@ -79,7 +80,7 @@ class Estimator:
         self.model = joblib.load(folder / MODEL_FILE)
         self.metrics = json.loads((folder / METRICS_FILE).read_text(encoding="utf-8"))
         self.insights = json.loads((folder / INSIGHTS_FILE).read_text(encoding="utf-8"))
-        self.catalog = pd.read_csv(folder / CATALOG_FILE)
+        self.catalog = pd.read_csv(folder / CATALOG_FILE).fillna({"trim": ""})
         self.test_predictions = pd.read_csv(folder / PREDICTIONS_FILE)
 
     def estimate(self, *cars: Car) -> list[Estimate]:
@@ -88,30 +89,28 @@ class Estimator:
         low, high = self.metrics["range"]["low"], self.metrics["range"]["high"]
         return [Estimate(float(price), float(price * low), float(price * high)) for price in prices]
 
-    def version(self, car: Car) -> pd.Series | None:
-        """The catalog row for this brand, model, fuel and gearbox."""
-        rows = self.catalog[
-            (self.catalog["brand"] == car.brand)
-            & (self.catalog["model"] == car.model)
+    def similar(self, car: Car) -> pd.DataFrame:
+        """The catalog rows with the same model, fuel and gearbox, for any trim."""
+        return self.catalog[
+            (self.catalog["model"] == car.model)
             & (self.catalog["fuel"] == car.fuel)
             & (self.catalog["transmission"] == car.transmission)
         ]
-        return None if rows.empty else rows.iloc[0]
 
     def warnings(self, car: Car) -> list[str]:
         """Reasons to trust this estimate less."""
-        version = self.version(car)
-        if version is None:
+        similar = self.similar(car)
+        if similar.empty:
             return ["The model never saw this version of the car, so the price is a rough guess."]
         notes = []
-        if version["cars_seen"] < FEW_CARS:
-            seen = int(version["cars_seen"])
+        seen = int(similar["cars_seen"].sum())
+        if seen < FEW_CARS:
             cars = "car" if seen == 1 else "cars"
             notes.append(f"The model learned from only {seen} {cars} like this one.")
-        if not version["first_year"] <= car.year <= version["last_year"]:
-            notes.append(
-                f"The cars it saw were from {int(version['first_year'])} to {int(version['last_year'])}."
-            )
+        first, last = int(similar["first_year"].min()), int(similar["last_year"].max())
+        if not first <= car.year <= last:
+            years = f"from {first}" if first == last else f"from {first} to {last}"
+            notes.append(f"The cars like this one that it saw were {years}, so this year is a guess.")
         return notes
 
 

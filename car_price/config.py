@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS_DIR = ROOT / "artifacts"
+CHARTS_DIR = ROOT / "charts"
 MODEL_FILE = "model.joblib"
 METRICS_FILE = "metrics.json"
 CATALOG_FILE = "catalog.csv"
@@ -15,12 +16,12 @@ DATA_PATTERN = "used_cars_data*.csv"
 
 # The newest cars in the data are from 2019, so age is counted from that year.
 DATA_YEAR = 2019
-# Prices are in lakh (100,000 Indian rupees). Fixed rate, for display only.
+# The file has prices in lakh (100,000 Indian rupees). They are turned into dollars at this fixed rate.
 USD_PER_LAKH = 1069.80
 # Higher readings are typing errors (one car shows 6,500,000 km).
 MAX_KILOMETERS = 500_000
 
-TARGET = "price_lakh"
+TARGET = "price_usd"
 NUMERIC = ["kilometers", "age", "engine_cc", "power_bhp", "seats", "fuel_economy_kmpl"]
 CATEGORICAL = ["brand", "city", "fuel", "transmission", "owner"]
 MODEL_NAME = "model"
@@ -37,5 +38,5 @@ CV_FOLDS = 5
 CV_REPEATS = 2
 # The best models from the first round get their settings tuned.
 FINALISTS = 3
-# Training stops if the final model is worse than this on the test cars (average error in lakh).
-WORST_ALLOWED_ERROR = 1.3
+# Training stops if the final model is worse than this on the test cars (average error in dollars).
+WORST_ALLOWED_ERROR = 1_400

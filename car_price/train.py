@@ -75,7 +75,7 @@ def compare(candidates: list[Candidate], X: pd.DataFrame, y: pd.Series) -> list[
         rows.append({
             "model": candidate.name, "family": candidate.family, **summary(folds), "seconds": round(seconds, 1),
         })
-        log.info("%-24s average error %.3f lakh (%.1fs per fold)", candidate.name, rows[-1]["cv_mae"], seconds)
+        log.info("%-24s average error $%.0f (%.1fs per fold)", candidate.name, rows[-1]["cv_mae"], seconds)
     return sorted(rows, key=lambda row: row["cv_mae"])
 
 
@@ -86,7 +86,7 @@ def tune(candidates: list[Candidate], X: pd.DataFrame, y: pd.Series) -> list[dic
         for settings in ParameterGrid(candidate.search):
             error = evaluate.cross_validate(partial(candidate.build, **settings), X, y)["mae"].mean()
             rows.append({"model": candidate.name, "settings": settings, "cv_mae": float(error)})
-            log.info("%-24s %s %.3f", candidate.name, settings, error)
+            log.info("%-24s %s $%.0f", candidate.name, settings, error)
     return sorted(rows, key=lambda row: row["cv_mae"])
 
 
@@ -104,7 +104,7 @@ def test_features(candidate: Candidate, settings: dict, X: pd.DataFrame, y: pd.S
     for name, options in FEATURE_STEPS:
         error = evaluate.cross_validate(partial(build, options), X, y)["mae"].mean()
         rows.append({"features": name, "cv_mae": float(error)})
-        log.info("%-40s %.3f", name, error)
+        log.info("%-40s $%.0f", name, error)
     return rows
 
 
@@ -126,13 +126,13 @@ def report(metrics: dict) -> str:
     lines = [
         "# Training results", "",
         f"Chosen model: **{chosen}** with `{metrics['settings']}`", "",
-        f"On {metrics['rows']['test']:,} test cars it had never seen: average error {test['mae']:.2f} lakh, "
+        f"On {metrics['rows']['test']:,} test cars it had never seen: average error ${test['mae']:,.0f}, "
         f"typical error {test['median_error_pct']:.1f}%, {test['within_20_pct']:.0f}% of cars within 20% "
         f"of the real price, R² {test['r2']:.3f}.", "",
-        "| Model | Cross-validation error (lakh) | Test error (lakh) | Test R² |", "|---|---:|---:|---:|",
+        "| Model | Cross-validation error | Test error | Test R² |", "|---|---:|---:|---:|",
     ]
     lines += [
-        f"| {row['model']} | {row['cv_mae']:.3f} | {metrics['test'][row['model']]['mae']:.3f} | "
+        f"| {row['model']} | ${row['cv_mae']:,.0f} | ${metrics['test'][row['model']]['mae']:,.0f} | "
         f"{metrics['test'][row['model']]['r2']:.3f} |"
         for row in metrics["comparison"]
     ]
@@ -203,16 +203,19 @@ def run(data_file: Path, folder: Path = ARTIFACTS_DIR, candidates: list[Candidat
     }
     error = test_scores[candidate.name]["mae"]
     if error > WORST_ALLOWED_ERROR:
-        raise SystemExit(f"Average test error is {error:.2f} lakh, above {WORST_ALLOWED_ERROR}. Nothing was saved.")
+        raise SystemExit(f"Average test error is ${error:,.0f}, above ${WORST_ALLOWED_ERROR:,}. Nothing was saved.")
 
+    # Everything is calculated before the first file is written, so a failure cannot leave a mix of old and new.
+    final = build().fit(cars[FEATURES], cars[TARGET])
+    insights, catalog = build_insights(raw, cars), build_catalog(cars)
     folder.mkdir(parents=True, exist_ok=True)
-    joblib.dump(build().fit(cars[FEATURES], cars[TARGET]), folder / MODEL_FILE, compress=3)
+    joblib.dump(final, folder / MODEL_FILE, compress=3)
     write_json(folder / METRICS_FILE, metrics)
-    write_json(folder / INSIGHTS_FILE, build_insights(raw, cars))
-    build_catalog(cars).to_csv(folder / CATALOG_FILE, index=False, lineterminator="\n")
-    predictions.round(3).to_csv(folder / PREDICTIONS_FILE, index=False, lineterminator="\n")
+    write_json(folder / INSIGHTS_FILE, insights)
+    catalog.to_csv(folder / CATALOG_FILE, index=False, lineterminator="\n")
+    predictions.round(0).to_csv(folder / PREDICTIONS_FILE, index=False, lineterminator="\n")
     (folder / "report.md").write_text(report(metrics), encoding="utf-8")
-    log.info("Test error %.3f lakh. Saved to %s", error, folder)
+    log.info("Test error $%.0f. Saved to %s", error, folder)
     return metrics
 
 
