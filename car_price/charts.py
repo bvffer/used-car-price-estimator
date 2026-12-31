@@ -24,8 +24,8 @@ from car_price.config import (
 )
 
 mpl.use("Agg")
-MAIN, SECOND, MUTED = "#257de0", "#f47230", "#b3b3b3"
-TEXT, SOFT_TEXT = "#191919", "#666666"
+MAIN, SECOND, MUTED = "#11573f", "#d9822b", "#b9c4bf"
+TEXT, SOFT_TEXT = "#17231f", "#51615b"
 DOLLARS = FuncFormatter(lambda value, _: f"${value:,.0f}")
 STYLE = {
     "font.family": "DejaVu Sans", "font.size": 11, "text.color": TEXT, "axes.labelcolor": SOFT_TEXT,

@@ -37,6 +37,7 @@ jobs:
           run: ${{ inputs.run }}
       - name: Put the files together
         run: |
+          python -m car_price.charts
           python -m huggingface.build
           python -m car_price.web
           cp -r _site/. _huggingface/space/

@@ -59,6 +59,5 @@ def test_same_prices_as_python(folder):
 
 def test_the_website_is_small_and_has_only_the_winner(folder):
     files = {path.name for path in folder.iterdir() if path.is_file()} - {"cars.json", "run.mjs", "package.json"}
-    assert files == {"index.html", "price.js", "app.js", "model.json"}
+    assert files == {"index.html", "style.css", "price.js", "app.js", "icon.svg", "model.json"}
     assert (folder / "model.json").stat().st_size < 1_500_000
-    assert "/*STYLE*/" not in (folder / "index.html").read_text(encoding="utf-8")

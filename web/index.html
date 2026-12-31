@@ -5,73 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Used car price estimator</title>
 <meta name="description" content="Estimate what a used car sells for, with a price range.">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/roboto-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="price.js">
-<link rel="preload" href="model.json" as="fetch" crossorigin>
-<style>/*STYLE*/
-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1.25rem 1.5rem; margin: 2rem 0; }
-label { display: block; color: #595959; font-size: 1rem; }
-select, input { display: block; width: 100%; min-height: 2.9rem; margin-top: .3rem; padding: .5rem .7rem; font: inherit;
-  color: #1f1f1f; background: #fff; border: 1px solid #767676; border-radius: .3rem; }
-select:focus-visible, input:focus-visible { outline: 3px solid #1757ac; outline-offset: 1px; }
-details { grid-column: 1 / -1; }
-details div { display: grid; grid-template-columns: inherit; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1.25rem 1.5rem; }
-#answer { border: 2px solid #1757ac; border-radius: .5rem; padding: .25rem 1.5rem 1rem; }
-#answer dl { margin: 1.25rem 0; }
-#answer dl div { border: 0; padding: 0; }
-.note { border-left: 4px solid #b35900; padding-left: 1rem; }
-.short { max-width: 16rem; }
-#changes td:nth-child(2) { width: 65%; }
-#changes i { display: block; height: 1.1rem; background: #6f9fd8; border-radius: 0 .25rem .25rem 0; }
-#changes .best i { background: #1757ac; }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
+<a class="skip" href="#main">Skip to the estimate</a>
+<div class="bar">
+<strong>Used car prices</strong>
+<nav aria-label="Main"><a href="./" aria-current="page">Estimate</a> <a href="results/">Results</a>
+<a href="https://huggingface.co/bvffer/used-car-price-estimator">Model</a>
+<a href="https://github.com/bvffer/used-car-price-estimator">Code</a></nav>
+</div>
+<main id="main">
 <header>
 <h1>What is this used car worth?</h1>
-<p>Get a price range, not just one number, for cars listed in India up to 2019. All prices are in US dollars.</p>
-<nav aria-label="Pages"><a href="results/">Results and how it was made</a>
-<a href="results/#market">The model for 13 countries</a>
-<a href="https://huggingface.co/bvffer/used-car-price-estimator">Models and documentation</a>
-<a href="https://github.com/bvffer/used-car-price-estimator">Code on GitHub</a></nav>
+<p>Choose a car to see its usual price range, or check if an asking price is fair. The cars are from India, up to 2019,
+and all prices are in US dollars.</p>
 </header>
 <p id="status" role="status">Loading the model.</p>
 <noscript><p>The estimate needs JavaScript. The <a href="results/">results page</a> works without it.</p></noscript>
 <div id="app" hidden>
-<form id="form">
+<form id="form" aria-label="The car">
 <label>Brand <select name="brand"></select></label>
 <label>Model <select name="model"></select></label>
-<label>Fuel and gearbox <select name="gearbox"></select></label>
-<label>Version <select name="version"></select></label>
+<label class="wide">Fuel and gearbox <select name="gearbox"></select></label>
+<label class="wide">Version <select name="version"></select></label>
 <label>Year <input name="year" type="number" min="1998" step="1" required></label>
-<label>Kilometers driven <input name="kilometers" type="number" min="500" step="any" value="50000" required></label>
+<label>Kilometers <input name="kilometers" type="number" min="500" step="any" value="50000" required></label>
 <label>Owner <select name="owner"><option>First</option><option>Second</option><option>Third</option><option>Fourth &amp; Above</option></select></label>
 <label>City <select name="city"></select></label>
-<label>Asking price in USD (optional) <input name="asking" type="number" min="1" step="any"></label>
-<details><summary>Engine details (already filled in)</summary>
-<div>
+<label class="wide">Asking price in USD, if you have one <input name="asking" type="number" min="1" step="any"></label>
+<details><summary>Engine details, already filled in</summary>
+<div class="specs">
 <label>Engine (cc) <input name="engine_cc" type="number" min="50" max="7000" step="any"></label>
 <label>Power (bhp) <input name="power_bhp" type="number" min="20" max="700" step="any"></label>
 <label>Seats <input name="seats" type="number" min="2" max="10" step="1"></label>
-<label>Fuel economy (km per litre) <input name="fuel_economy_kmpl" type="number" min="4" max="40" step="any"></label>
+<label>Km per litre <input name="fuel_economy_kmpl" type="number" min="4" max="40" step="any"></label>
 </div></details>
 </form>
-<section id="answer" aria-live="polite">
-<dl><div><dt>Estimated price</dt><dd id="price"></dd></div><div><dt>Category</dt><dd id="category"></dd></div></dl>
-<p>Usual range: <strong id="range"></strong></p>
+<section id="answer" aria-labelledby="car">
+<h2 id="car"></h2>
+<div aria-live="polite" aria-atomic="true">
+<p id="price"></p>
+<p id="group"></p>
+<div class="scale">
+<span id="asked"></span>
+<span class="track"></span><span id="band"></span><span id="needle"></span>
+<span id="low"></span><span id="high"></span>
+</div>
 <p id="verdict"></p>
 <div id="notes"></div>
+</div>
+<p class="fine" id="coverage"></p>
 </section>
-<p id="coverage"></p>
+</div>
+<div id="more" hidden>
 <h2>How the price changes</h2>
-<label class="short">Change one thing, keep the rest <select id="what"><option value="year">Year</option><option value="kilometers">Kilometers</option><option value="owner">Owner</option><option value="city">City</option></select></label>
-<div class="scroll" tabindex="0" role="region" aria-label="How the price changes"><table id="changes"></table></div>
-<p>This is an estimate from old listings, not an offer. It does not know about accidents, service history or extras, and
-prices have changed since 2019.</p>
+<fieldset class="pick" id="what"><legend>Change one thing and keep the rest of the car the same</legend>
+<label><input type="radio" name="what" value="year" checked>Year</label>
+<label><input type="radio" name="what" value="kilometers">Kilometers</label>
+<label><input type="radio" name="what" value="owner">Owner</label>
+<label><input type="radio" name="what" value="city">City</label></fieldset>
+<table id="changes" aria-label="Estimated price for each choice"></table>
+<h2>How good is it?</h2>
+<div class="proof">
+<div><h3>This model</h3><p id="proof"></p></div>
+<div id="market"><h3>A larger model for other countries</h3><p id="market-proof"></p></div>
+</div>
+<p><a href="results/">See every model, test and chart</a></p>
+<p class="fine">This is an estimate from old listings, not an offer. It does not know about accidents, service history or
+extras, and prices have changed since 2019.</p>
 </div>
 </main>
-<footer><p>Only the best of the compared models runs here, inside your browser. Nothing you enter is sent anywhere.</p></footer>
+<footer><p>Only the winning model runs here, inside your browser. Nothing you enter is sent anywhere.</p></footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -101,7 +101,7 @@ market/               the pipeline for many datasets
 └── ingest.py         download, checks, copies and saving
 huggingface/          downloads and uploads the models, and their description pages
 tests/                automatic checks
-web/                  the website: the form, the winning model in JavaScript, and the "moved" page
+web/                  the website: the form, its style, the winning model in JavaScript, and the "moved" page
 .github/workflows/    tests, training and publishing
 ```
 

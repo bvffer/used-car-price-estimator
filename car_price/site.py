@@ -28,35 +28,6 @@ REPO = "https://github.com/bvffer/used-car-price-estimator"
 DATASET = "https://www.kaggle.com/datasets/sukhmanibedi/cars4u"
 SITE_DIR = ROOT / "_site" / "results"
 
-STYLE = """
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: #1f1f1f; font: 1.125rem/1.65 Georgia, "Times New Roman", serif; }
-main, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
-header { padding: 3.5rem 0 1rem; }
-h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; margin: 0 0 1rem; }
-h2 { font-size: 1.75rem; line-height: 1.25; margin: 4rem 0 .75rem; }
-h3 { font-size: 1.25rem; margin: 2.25rem 0 .5rem; }
-p, li { max-width: 44rem; }
-a { color: #1757ac; }
-a:focus-visible, summary:focus-visible, .scroll:focus-visible { outline: 3px solid #1757ac; outline-offset: 3px; }
-nav a { display: inline-block; padding: .5rem 1rem .5rem 0; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1.5rem; margin: 2rem 0; }
-dl div { border-top: 2px solid #1757ac; padding-top: .75rem; }
-dt { color: #595959; font-size: 1rem; }
-dd { margin: 0; font-size: 2rem; line-height: 1.3; }
-img { display: block; width: 100%; min-width: 34rem; height: auto; }
-.scroll { overflow-x: auto; margin: 1.5rem 0; }
-table { border-collapse: collapse; width: 100%; font-size: 1rem; font-variant-numeric: tabular-nums; }
-th, td { padding: .55rem .75rem; border-bottom: 1px solid #ddd; text-align: right; white-space: nowrap; }
-th { color: #595959; font-weight: normal; }
-.text { text-align: left; }
-td.text { white-space: normal; }
-.best td { font-weight: bold; background: #f3f8fe; }
-summary { cursor: pointer; padding: .75rem 0; color: #1757ac; }
-footer { margin-top: 4rem; padding-top: 1.5rem; padding-bottom: 3rem; border-top: 1px solid #ddd; color: #595959; }
-"""
-
 
 def usd(value: float) -> str:
     return f"${value:,.0f}"
@@ -84,7 +55,7 @@ def picture(name: str, description: str) -> str:
     """A chart. On a phone it keeps a readable size and scrolls sideways."""
     label = escape(description)
     image = f'<img src="charts/{name}.png" alt="{label}" loading="lazy">'
-    return f'<div class="scroll" tabindex="0" role="region" aria-label="{label}">{image}</div>'
+    return f'<div class="scroll picture" tabindex="0" role="region" aria-label="{label}">{image}</div>'
 
 
 def market_results(models: dict) -> str:
@@ -236,18 +207,25 @@ def page(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Used car price estimator: results</title>
 <meta name="description" content="Used car prices in {countries} countries: results and charts.">
-<style>{STYLE}</style>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<main>
+<a class="skip" href="#main">Skip to the results</a>
+<div class="bar">
+<strong>Used car prices</strong>
+<nav aria-label="Main"><a href="../">Estimate</a> <a href="./" aria-current="page">Results</a>
+<a href="https://huggingface.co/{HUB_PAGE}">Model</a> <a href="{REPO}">Code</a></nav>
+</div>
+<main id="main">
 <header>
-<h1>What is a used car worth?</h1>
+<h1>How the prices are made</h1>
 <p>One model for {countries} countries, with {market['training_rows']:,} used cars, and a smaller one for
 {rows['used']:,} cars in India.
 These are the results, in US dollars.</p>
-<nav aria-label="Sections"><a href="#market">{countries} countries</a> <a href="#price">India</a>
+<nav class="contents" aria-label="Sections"><a href="#market">{countries} countries</a> <a href="#price">India</a>
 <a href="#categories">Categories</a> <a href="#data">What moves the price</a>
-<a href="#method">How it was made</a> <a href="{REPO}">Code on GitHub</a></nav>
+<a href="#method">How it was made</a></nav>
 </header>
 
 {market_section(market, market_models, deep)}

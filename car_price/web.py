@@ -24,12 +24,24 @@ from car_price.light import LightModel
 from car_price.predict import Estimator
 
 WEB_DIR = ROOT / "web"
-FILES = ("price.js", "app.js")
+FILES = ("index.html", "style.css", "app.js", "price.js", "icon.svg")
 
 
 def short(value: float) -> float:
     """Eight digits are enough: the prices stay the same to the cent."""
     return float(f"{value:.8g}")
+
+
+def proof(app: Estimator) -> dict:
+    """The main test results, for the text below the estimate."""
+    metrics, market = app.metrics, app.market_models
+    test = metrics["test"][metrics["chosen"]]
+    return {
+        "india": {"models": len(metrics["comparison"]), "cars": metrics["rows"]["test"],
+                  "typical": test["median_error_pct"], "within20": test["within_20_pct"]},
+        "market": market and {"train": market["rows"]["train"], "countries": len(market["countries"]),
+                              "typical": market["test"]["median_error_pct"]},
+    }
 
 
 def compiled(folder: Path = ARTIFACTS_DIR) -> dict:
@@ -53,6 +65,7 @@ def compiled(folder: Path = ARTIFACTS_DIR) -> dict:
         "ranges": app.metrics["range"]["levels"], "coverage": app.metrics["range"]["test_coverage"],
         "categories": app.classes["categories"], "edges": app.classes["edges"],
         "cities": sorted(row["group"] for row in app.insights["by_city"]),
+        "proof": proof(app),
         "lastYear": DATA_YEAR, "mostKilometers": MAX_KILOMETERS,
         "catalog": {"columns": list(catalog.columns), "rows": catalog.to_numpy().tolist()},
     }
@@ -62,10 +75,9 @@ def write(target: Path = ROOT / "_site") -> Path:
     target.mkdir(parents=True, exist_ok=True)
     text = json.dumps(compiled(), separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     (target / "model.json").write_text(text, encoding="utf-8")
-    page = (WEB_DIR / "index.html").read_text(encoding="utf-8").replace("/*STYLE*/", site.STYLE)
-    (target / "index.html").write_text(page, encoding="utf-8", newline="\n")
     for name in FILES:
         shutil.copyfile(WEB_DIR / name, target / name)
+    shutil.copytree(WEB_DIR / "fonts", target / "fonts", dirs_exist_ok=True)
     site.write(target / "results")
     return target
 
