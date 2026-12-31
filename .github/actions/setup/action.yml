@@ -27,5 +27,7 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         RUN: ${{ inputs.run }}
-      run: gh run download "$RUN" --name results --dir .
+      run: |
+        gh run download "$RUN" --name results --dir "$RUNNER_TEMP/results"
+        cp -r "$RUNNER_TEMP/results/." .
       shell: bash
