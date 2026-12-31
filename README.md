@@ -72,40 +72,20 @@ Kaggle and Hugging Face need no account for this. If you only want the app, `req
 ## Project layout
 
 ```
-car_price/            the Python package
-├── config.py         paths, column names and fixed values
-├── data.py           download and cleaning
-├── features.py       feature extraction
-├── models.py         the models and their settings
-├── kernel.py         a small addition to scikit-learn's kernel ridge
-├── train.py          the full training cycle
-├── classify.py       the four price categories
-├── evaluate.py       error measurements, price range, importance
-├── insights.py       numbers for the data page
-├── catalog.py        usual specs of each version, to fill the form
-├── light.py          prices cars without scikit-learn
-├── site.py           writes the results page
-├── web.py            saves the winner as plain numbers for the website
-├── charts.py         saves the analysis as pictures
-└── predict.py        loads the model and prices a car
-app_pages/            the six pages of the app
-streamlit_app.py      starts the app
-run.py                one command for each task
-market/               the pipeline for many datasets
-├── sources.toml      one entry for each dataset
-├── rates.json        yearly exchange rates from the World Bank
-├── model.py          the price model for all countries
-├── deep.py           the deep learning test, for a computer with a graphics card
-├── train.py          compares the models and tests the best one
-├── standardize.py    same columns, units and words
-└── ingest.py         download, checks, copies and saving
-huggingface/          downloads and uploads the models, and their description pages
-tests/                automatic checks
-web/                  the website: the form, its style, the winning model in JavaScript, and the "moved" page
-.github/workflows/    tests, training and publishing
+market/         cleans the 30 datasets and trains the 13-country model
+car_price/      trains the Indian model and builds the website
+web/            the website: page, style and price calculation
+huggingface/    publishes the models, the data and the website
+app_pages/      pages of the local Streamlit app
+tests/          automatic checks
+.github/        runs the tests, the training and the publishing
+run.py          one command for each task
 ```
 
-## Automation
+New here? Start with `market/ingest.py` (cleaning) and `market/train.py` (training). The files in these folders begin with a short description.
+
+<details>
+<summary><strong>Automation: what runs on GitHub, and when</strong></summary>
 
 | Workflow | When it runs | What it does |
 |---|---|---|
@@ -117,6 +97,8 @@ web/                  the website: the form, its style, the winning model in Jav
 | `website.yml` | When `web/moved.html` changes | Sends visitors of the old address to Hugging Face |
 
 The trainings pass their results to `huggingface.yml` and never write to this repo. There is no password in it: Hugging Face trusts that workflow through its Trusted Publishers setting.
+
+</details>
 
 ## The website
 
