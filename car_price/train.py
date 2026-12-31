@@ -18,7 +18,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 from sklearn.compose import TransformedTargetRegressor
-from sklearn.model_selection import ParameterGrid, train_test_split
+from sklearn.model_selection import ParameterGrid
 from sklearn.pipeline import Pipeline
 
 from car_price import evaluate
@@ -36,13 +36,11 @@ from car_price.config import (
     MODEL_FILE,
     MODEL_NAME,
     PREDICTIONS_FILE,
-    RANDOM_STATE,
     RANGE_COVERAGE,
     TARGET,
-    TEST_SHARE,
     WORST_ALLOWED_ERROR,
 )
-from car_price.data import clean, download, load
+from car_price.data import clean, download, load, split_cars
 from car_price.features import scaled_table
 from car_price.insights import build_insights
 from car_price.models import CANDIDATES, Candidate
@@ -142,7 +140,7 @@ def report(metrics: dict) -> str:
 def run(data_file: Path, folder: Path = ARTIFACTS_DIR, candidates: list[Candidate] = CANDIDATES) -> dict:
     raw = load(data_file)
     cars = clean(raw)
-    train, test = train_test_split(cars, test_size=TEST_SHARE, random_state=RANDOM_STATE)
+    train, test = split_cars(cars)
     X, y = train[FEATURES], train[TARGET]
     X_test, y_test = test[FEATURES], test[TARGET]
     log.info("%d cars for training, %d locked away for the final test", len(train), len(test))

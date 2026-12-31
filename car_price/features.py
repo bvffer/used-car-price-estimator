@@ -114,14 +114,14 @@ def scaled_table(
     return Pipeline([*steps, ("table", ColumnTransformer(parts))])
 
 
-def tree_table() -> Pipeline:
-    """For trees and forests: the car model becomes the average price of that model."""
+def tree_table(target: str = "continuous") -> Pipeline:
+    """For trees and forests: the car model becomes the average price (or category) of that model."""
     return Pipeline([
         ("fill", FillFromSimilarCars()),
         ("table", ColumnTransformer([
             ("numbers", "passthrough", NUMERIC),
             ("categories", one_hot(), CATEGORICAL),
-            ("car_model", TargetEncoder(target_type="continuous", random_state=RANDOM_STATE), [MODEL_NAME]),
+            ("car_model", TargetEncoder(target_type=target, random_state=RANDOM_STATE), [MODEL_NAME]),
             ("trim", trim_words(), TRIM),
         ], sparse_threshold=0)),
     ])

@@ -75,7 +75,9 @@ car = Car(
 estimate = estimator.estimate(car)[0]
 
 with st.container(border=True):
-    st.metric("Estimated price", money(estimate.price))
+    price_column, category_column = st.columns(2)
+    price_column.metric("Estimated price", money(estimate.price))
+    category_column.metric("Category", estimator.category(estimate), help="See the page Price categories.")
     st.write(f"Usual range: **{money_md(estimate.low)} to {money_md(estimate.high)}**")
     st.caption(
         f"In a test on cars the model had never seen, {coverage:.0%} had a real price inside this kind of range."

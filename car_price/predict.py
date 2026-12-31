@@ -11,6 +11,8 @@ import pandas as pd
 from car_price.config import (
     ARTIFACTS_DIR,
     CATALOG_FILE,
+    CLASS_PREDICTIONS_FILE,
+    CLASSES_FILE,
     DATA_YEAR,
     FEATURES,
     INSIGHTS_FILE,
@@ -82,6 +84,8 @@ class Estimator:
         self.metrics = json.loads((folder / METRICS_FILE).read_text(encoding="utf-8"))
         self.insights = json.loads((folder / INSIGHTS_FILE).read_text(encoding="utf-8"))
         self.catalog = pd.read_csv(folder / CATALOG_FILE).fillna({"trim": ""})
+        self.classes = json.loads((folder / CLASSES_FILE).read_text(encoding="utf-8"))
+        self.test_categories = pd.read_csv(folder / CLASS_PREDICTIONS_FILE)
         self.test_predictions = pd.read_csv(folder / PREDICTIONS_FILE)
 
     def estimate(self, *cars: Car) -> list[Estimate]:
@@ -89,6 +93,10 @@ class Estimator:
         prices = self.model.predict(to_features(list(cars)))
         levels = self.metrics["range"]["levels"]
         return [Estimate(float(price), *limits(float(price), levels)) for price in prices]
+
+    def category(self, estimate: Estimate) -> str:
+        """Budget, Mid-range, Premium or Luxury, always in line with the estimated price."""
+        return self.classes["categories"][int(np.digitize(estimate.price, self.classes["edges"], right=True))]
 
     def similar(self, car: Car) -> pd.DataFrame:
         """The catalog rows with the same model, fuel and gearbox, for any trim."""

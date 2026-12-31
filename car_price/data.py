@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
 from car_price.config import (
     DATA_PATTERN,
@@ -12,7 +13,9 @@ from car_price.config import (
     KAGGLE_DATASET,
     MAX_KILOMETERS,
     MODEL_NAME,
+    RANDOM_STATE,
     TARGET,
+    TEST_SHARE,
     TRIM,
     USD_PER_LAKH,
 )
@@ -103,6 +106,11 @@ def split_name(name: str) -> tuple[str, str, str]:
         at += 1
     model = MODEL_NAMES.get(f"{brand} {model}", MODEL_NAMES.get(model, model))
     return brand, model, " ".join(written[at:])
+
+
+def split_cars(cars: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The training cars and the locked test cars. Always the same split, for every task."""
+    return train_test_split(cars, test_size=TEST_SHARE, random_state=RANDOM_STATE)
 
 
 def _number(column: pd.Series, unit: str) -> pd.Series:

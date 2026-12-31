@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from car_price import train
+from car_price import classify, train
 from car_price.config import DATA_YEAR
 from car_price.models import CANDIDATES
 from car_price.predict import Car, Estimator
@@ -43,6 +43,12 @@ def test_full_cycle(data_file, tmp_path, monkeypatch):
     assert metrics["chosen"] == "Ridge"
     assert metrics["test"]["Ridge"]["r2"] > 0.95
     assert json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))["chosen"] == "Ridge"
+
+    quick = {name: classify.CLASSIFIERS[name] for name in ("Always the same category", "Decision tree")}
+    classes = classify.run(data_file, tmp_path, quick)
+    assert classes["chosen"] == classify.BY_PRICE
+    assert classes["comparison"][0]["test_accuracy"] > 0.8
+    assert sum(map(sum, classes["confusion"])) == metrics["rows"]["test"]
 
     estimator = Estimator(tmp_path)
     car = Car("Honda", "Honda City", "Petrol", "Manual", 2015, 40_000, "First", "Pune", "VX", 1497, 117, 5, 17)

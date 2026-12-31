@@ -10,6 +10,8 @@ METRICS_FILE = "metrics.json"
 CATALOG_FILE = "catalog.csv"
 INSIGHTS_FILE = "insights.json"
 PREDICTIONS_FILE = "test_predictions.csv"
+CLASSES_FILE = "classification.json"
+CLASS_PREDICTIONS_FILE = "test_categories.csv"
 
 KAGGLE_DATASET = "sukhmanibedi/cars4u"
 DATA_PATTERN = "used_cars_data*.csv"
@@ -22,6 +24,7 @@ USD_PER_LAKH = 1069.80
 MAX_KILOMETERS = 500_000
 
 TARGET = "price_usd"
+CATEGORIES = ["Budget", "Mid-range", "Premium", "Luxury"]
 NUMERIC = ["kilometers", "age", "engine_cc", "power_bhp", "seats", "fuel_economy_kmpl"]
 CATEGORICAL = ["brand", "city", "fuel", "transmission", "owner"]
 MODEL_NAME = "model"

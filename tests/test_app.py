@@ -24,6 +24,13 @@ def test_prices_follow_common_sense(estimator):
     assert normal.low < normal.price < normal.high
 
 
+def test_category_follows_the_price(estimator):
+    low, _, high = estimator.classes["edges"]
+    assert estimator.category(Estimate(low - 1, 0, 0)) == "Budget"
+    assert estimator.category(Estimate(low + 1, 0, 0)) == "Mid-range"
+    assert estimator.category(Estimate(high + 1, 0, 0)) == "Luxury"
+
+
 def test_missing_specs_still_give_a_price(estimator):
     car = replace(CRETA, engine_cc=None, power_bhp=None, seats=None, fuel_economy_kmpl=None)
     assert estimator.estimate(car)[0].price == pytest.approx(estimator.estimate(CRETA)[0].price, rel=0.1)
@@ -46,7 +53,7 @@ def test_asking_price(asking, answer):
     assert Estimate(10_000, 8_000, 12_000).judge(asking) == answer
 
 
-@pytest.mark.parametrize("page", ["estimate", "models", "data", "about"])
+@pytest.mark.parametrize("page", ["estimate", "models", "categories", "data", "about"])
 def test_pages_open(page):
     app = AppTest.from_file(APP, default_timeout=60).run()
     if page != "estimate":

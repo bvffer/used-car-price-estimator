@@ -1,4 +1,4 @@
-name: Train
+name: Train the price model
 
 # The data does not change, so there is no schedule. Training runs when the training code changes
 # or when someone starts it by hand.
@@ -10,6 +10,8 @@ on:
       - "car_price/data.py"
       - "car_price/models.py"
       - "car_price/train.py"
+      - "car_price/evaluate.py"
+      - "car_price/features.py"
       - "car_price/catalog.py"
       - "car_price/insights.py"
       - "requirements-train.txt"
@@ -20,6 +22,7 @@ permissions:
   contents: write
   actions: write
 
+# Shared with classify.yml, so the two never save results at the same time.
 concurrency: train
 
 jobs:
@@ -35,14 +38,14 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - name: Download the data, compare the models and train the best one
-        run: python -m car_price.train && python -m car_price.charts
+        run: python -m car_price.train
+      - name: Draw the charts
+        run: python -m car_price.charts
       - name: Check the new model and the app
         run: python -m pytest tests -q
       - name: Show the results on the run page
         run: cat artifacts/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Save the new model
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git add artifacts charts
           if git diff --cached --quiet; then
@@ -54,5 +57,8 @@ jobs:
           git commit -m "Update the trained model"
           git pull --rebase -q
           git push
-          # A push made by a workflow does not start other workflows, so start the website update here.
-          gh workflow run website.yml
+      # The categories use the price model, so they are always updated after it. That workflow then updates the website.
+      - name: Start the classifier training
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run classify.yml

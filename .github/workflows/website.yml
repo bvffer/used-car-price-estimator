@@ -29,8 +29,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check that a trained model exists
-        run: test -f artifacts/metrics.json
+      - name: Check that the results of both trainings exist
+        run: test -f artifacts/metrics.json && test -f artifacts/classification.json
       - name: Put the app in one file for the browser
         run: |
           mkdir _site

@@ -130,10 +130,29 @@ st.write(
     "test cars."
 )
 
-st.header("9. Automation")
+st.header("9. Four price categories")
+classes = estimator.classes
+methods = pd.DataFrame(classes["comparison"])
+direct = methods[~methods["family"].isin(["Price model", "Baseline"])].iloc[0]
+by_price = methods[methods["family"] == "Price model"].iloc[0]
+low, middle, high = (usd(edge) for edge in classes["edges"])
+st.write(
+    f"The second task puts each car in one of four groups: Budget (up to {low}), Mid-range (up to {middle}), Premium "
+    f"(up to {high}) and Luxury. The limits are the quartiles of the training prices. {len(methods)} methods were "
+    "compared with the same cross-validation and the same locked cars."
+)
+st.write(
+    f"The best classifier, {direct['model']}, was right for {direct['cv_accuracy']:.1%} of cars in cross-validation. "
+    f"Estimating the price first and then looking up its group was right for {by_price['cv_accuracy']:.1%}. A price "
+    "says more than a group: a classifier never learns that a car was just above a limit."
+)
+st.page_link("app_pages/categories.py", label="See the categories and their mistakes", icon=":material/category:")
+
+st.header("10. Automation")
 st.dataframe(pd.DataFrame([
     ("Tests", "Every change", "Checks the code style, the cleaning, the training and every page of this app."),
-    ("Train", "When the training code changes", "Downloads the data, runs the cycle, saves the model and the charts."),
+    ("Train the price model", "When the training code changes", "Runs the price cycle and saves the model and charts."),
+    ("Train the classifiers", "After the price model, or alone", "Compares the methods for the four categories."),
     ("Website", "When the app or the model changes", "Publishes this website."),
 ], columns=["GitHub workflow", "When", "What it does"]), hide_index=True, width="stretch")
 st.write(
@@ -141,7 +160,7 @@ st.write(
     "slower, hosting is free, and the car details you enter stay on your device."
 )
 
-st.header("10. Limits")
+st.header("11. Limits")
 st.markdown(
     "- The prices are from India and end in 2019. Do not use them for another country or for today.\n"
     "- The model does not know about accidents, service history or extras.\n"
@@ -156,6 +175,7 @@ st.markdown(
     f"- [features.py]({CODE}/car_price/features.py): features\n"
     f"- [models.py]({CODE}/car_price/models.py): the {len(comparison)} models\n"
     f"- [train.py]({CODE}/car_price/train.py): the full cycle\n"
+    f"- [classify.py]({CODE}/car_price/classify.py): the four price categories\n"
     f"- [evaluate.py]({CODE}/car_price/evaluate.py): errors, price range and importance\n"
     f"- [charts]({REPO}/tree/main/charts): every chart as a picture"
 )

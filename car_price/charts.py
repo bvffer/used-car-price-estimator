@@ -15,6 +15,7 @@ from matplotlib.ticker import FuncFormatter, PercentFormatter
 from car_price.config import (
     ARTIFACTS_DIR,
     CHARTS_DIR,
+    CLASSES_FILE,
     INSIGHTS_FILE,
     METRICS_FILE,
     PREDICTIONS_FILE,
@@ -187,15 +188,43 @@ def model_charts(album: Album, metrics: dict, tests: pd.DataFrame) -> None:
     album.save(figure, "12_learning_curve")
 
 
+def category_charts(album: Album, result: dict) -> None:
+    methods = pd.DataFrame(result["comparison"])
+    real, names = methods[methods["family"] != "Baseline"], result["categories"]
+    figure, axes = album.start(
+        "Which method finds the right category?", "Share of cars in the right one of four price categories", 8
+    )
+    _bars(axes, real["model"], real["cv_accuracy"] * 100, (real["cv_accuracy"] * 100).map("{:.1f}%".format),
+          [MAIN if name == result["chosen"] else MUTED for name in real["model"]])
+    axes.xaxis.set_major_formatter(PercentFormatter(decimals=0))
+    album.save(figure, "13_category_comparison")
+
+    cars = np.array(result["confusion"])
+    share = cars / cars.sum(axis=1, keepdims=True)
+    figure, axes = album.start("Where are the category mistakes?", f"Test cars, {result['chosen'].lower()}", 6.5)
+    axes.imshow(share, cmap="Blues", vmin=0, vmax=1.1)
+    for row, column in np.ndindex(cars.shape):
+        color = "white" if share[row, column] > 0.5 else TEXT
+        axes.text(column, row, cars[row, column], ha="center", va="center", color=color, fontsize=15)
+    axes.set_xticks(range(len(names)), names)
+    axes.set_yticks(range(len(names)), names)
+    axes.set(xlabel="Predicted category", ylabel="Real category")
+    axes.grid(visible=False)
+    axes.spines["bottom"].set_visible(False)
+    album.save(figure, "14_category_mistakes")
+
+
 def draw(source: Path = ARTIFACTS_DIR, folder: Path = CHARTS_DIR) -> None:
     """Draw every chart from the saved training results."""
     metrics = json.loads((source / METRICS_FILE).read_text(encoding="utf-8"))
     insights = json.loads((source / INSIGHTS_FILE).read_text(encoding="utf-8"))
     tests = pd.read_csv(source / PREDICTIONS_FILE)
+    classes = json.loads((source / CLASSES_FILE).read_text(encoding="utf-8"))
     with mpl.rc_context(STYLE):
         album = Album(folder)
         data_charts(album, insights)
         model_charts(album, metrics, tests)
+        category_charts(album, classes)
 
 
 if __name__ == "__main__":
