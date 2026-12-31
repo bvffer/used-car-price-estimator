@@ -1,0 +1,394 @@
+# One entry for each Kaggle dataset. To add a dataset, add an entry: no code is needed.
+#
+# price_year  the year the listings were collected, used for the exchange rate
+# distance    "miles" when the source does not use kilometers
+# price_unit  what one unit of the price means, for example 100000 for lakh
+# title       a column that holds the brand and the model together
+
+[[source]]
+id = "egypt-2026"
+kaggle = "horiaradwan/egypt-used-cars-until-aug-2026"
+licence = "Apache 2.0"
+country = "Egypt"
+currency = "EGP"
+price_year = 2026
+files = "*.csv"
+columns = { brand = "brand", model = "model", year = "year", distance = "mileage_km", fuel = "fuel", transmission = "transmission", price = "price_egp" }
+
+[[source]]
+id = "egypt-2026-hatla2ee"
+kaggle = "amrreffat7/egyptian-used-cars-prices-specs-and-mileage"
+licence = "MIT"
+country = "Egypt"
+currency = "EGP"
+price_year = 2026
+files = "*.csv"
+columns = { brand = "Make", model = "Model", year = "Year", distance = "Mileage (km)", fuel = "Fuel Type", transmission = "Transmission", price = "Price" }
+
+[[source]]
+id = "egypt-2024"
+kaggle = "abdelrahmanahmed110/used-cars-for-sale-in-egypt"
+licence = "Apache 2.0"
+country = "Egypt"
+currency = "EGP"
+price_year = 2024
+files = "*.csv"
+columns = { brand = "Make", model = "Model", year = "Name", distance = "Mileage", price = "Price" }
+
+[[source]]
+id = "saudi-2021"
+kaggle = "saudidata2030/saudi-used-cars-market"
+licence = "Apache 2.0"
+country = "Saudi Arabia"
+currency = "SAR"
+price_year = 2021
+files = "*.csv"
+columns = { brand = "Make", model = "Type", year = "Year", distance = "Mileage", fuel = "Fuel_Type", transmission = "Gear_Type", engine = "Engine_Size", price = "Price" }
+
+[[source]]
+id = "morocco-2024"
+kaggle = "lalit7881/moroccan-used-cars-dataset-mucars-2024"
+licence = "CC0"
+country = "Morocco"
+currency = "MAD"
+price_year = 2024
+files = "*.csv"
+columns = { brand = "Brand", model = "Model", year = "Year", distance = "Mileage", fuel = "Fuel", transmission = "Gearbox", price = "Price" }
+
+[[source]]
+id = "turkey-2025"
+kaggle = "eyupyilmazx/turkish-used-cars-dataset-december-2025"
+licence = "CC0"
+country = "Turkey"
+currency = "TRY"
+price_year = 2025
+files = "*.csv"
+columns = { brand = "brand", model = "model", year = "year", distance = "km", price = "price" }
+
+[[source]]
+id = "turkey-2025-october"
+kaggle = "selcukwashere/turkish-recent-automobile-sales"
+licence = "MIT"
+country = "Turkey"
+currency = "TRY"
+price_year = 2025
+files = "*.csv"
+columns = { brand = "marka", model = "seri", year = "yil", distance = "km", price = "fiyat" }
+
+[[source]]
+id = "poland-2022"
+kaggle = "aleksandrglotov/car-prices-poland"
+licence = "CC0"
+country = "Poland"
+currency = "PLN"
+price_year = 2022
+files = "*.csv"
+columns = { brand = "mark", model = "model", year = "year", distance = "mileage", engine = "vol_engine", fuel = "fuel", price = "price" }
+
+[[source]]
+id = "poland-2022-may"
+kaggle = "krzysztofdogowski/used-cars-poland-with-links-may-2022"
+licence = "CC0"
+country = "Poland"
+currency = "PLN"
+price_year = 2022
+files = "*.csv"
+columns = { brand = "mark", model = "model", year = "year", distance = "mileage", engine = "vol_engine", fuel = "fuel", price = "price" }
+
+[[source]]
+id = "poland-2023"
+kaggle = "wspirat/poland-used-cars-offers"
+licence = "CC0"
+country = "Poland"
+currency = "PLN"
+price_year = 2023
+files = "*.csv"
+columns = { brand = "brand", model = "model", year = "year", distance = "mileage", engine = "engine_capacity", fuel = "fuel_type", transmission = "gearbox", price = "price_in_pln" }
+
+[[source]]
+id = "germany-2016"
+kaggle = "sijovm/used-cars-data-from-ebay-kleinanzeigen"
+licence = "CC0"
+country = "Germany"
+currency = "EUR"
+price_year = 2016
+files = "*.csv"
+columns = { brand = "brand", model = "model", year = "yearOfRegistration", distance = "kilometer", fuel = "fuelType", transmission = "gearbox", price = "price" }
+
+[[source]]
+id = "germany-2019"
+kaggle = "duygujones/autoscout24-car-sales2019"
+licence = "Apache 2.0"
+country = "Germany"
+currency = "EUR"
+price_year = 2019
+files = "*.csv"
+columns = { title = "make_model", age = "age", distance = "km", fuel = "Fuel", transmission = "Gearing_Type", engine = "Displacement_cc", price = "price" }
+
+[[source]]
+id = "germany-2021"
+kaggle = "ander289386/cars-germany"
+licence = "CC0"
+country = "Germany"
+currency = "EUR"
+price_year = 2021
+files = "*.csv"
+columns = { brand = "make", model = "model", year = "year", distance = "mileage", fuel = "fuel", transmission = "gear", price = "price" }
+
+[[source]]
+id = "germany-2023"
+kaggle = "wspirat/germany-used-cars-dataset-2023"
+licence = "CC0"
+country = "Germany"
+currency = "EUR"
+price_year = 2023
+files = "*.csv"
+columns = { brand = "brand", model = "model", year = "year", distance = "mileage_in_km", fuel = "fuel_type", transmission = "transmission_type", price = "price_in_euro" }
+
+[[source]]
+id = "uk-2020"
+kaggle = "adityadesai13/used-car-dataset-ford-and-mercedes"
+licence = "CC0"
+country = "United Kingdom"
+currency = "GBP"
+price_year = 2020
+files = "*.csv"
+distance = "miles"
+columns = { model = "model", year = "year", distance = "mileage", fuel = "fuelType", transmission = "transmission", engine = "engineSize", price = "price" }
+brand_by_file = { audi = "Audi", bmw = "BMW", ford = "Ford", hyundi = "Hyundai", merc = "Mercedes-Benz", skoda = "Skoda", toyota = "Toyota", vauxhall = "Opel", vw = "Volkswagen" }
+
+[[source]]
+id = "pakistan-2020"
+kaggle = "spideysloth/pakwheels-cars-dataset"
+licence = "CC0"
+country = "Pakistan"
+currency = "PKR"
+price_year = 2020
+files = "*.csv"
+columns = { title = "Name", year = "Model Year", distance = "Mileage", fuel = "Engine Type", engine = "Engine Capacity", transmission = "Transmission", price = "Price" }
+
+[[source]]
+id = "pakistan-2021"
+kaggle = "mustafaimam/used-car-prices-in-pakistan-2021"
+licence = "CC0"
+country = "Pakistan"
+currency = "PKR"
+price_year = 2021
+files = "*rawD.csv"
+columns = { brand = "Make", model = "Model", year = "Make_Year", distance = "Mileage", engine = "CC", transmission = "Transmission", price = "Price" }
+
+[[source]]
+id = "pakistan-2021-december"
+kaggle = "ebrahimhaquebhatti/75000-used-cars-dataset-with-specifications"
+licence = "CC0"
+country = "Pakistan"
+currency = "PKR"
+price_year = 2021
+files = "*.csv"
+columns = { brand = "Make", model = "Name", year = "Year", distance = "Mileage(kms)", engine = "Engine Capacity(CC)", fuel = "Engine Type", transmission = "Transmission", price = "Price" }
+
+[[source]]
+id = "pakistan-2022"
+kaggle = "saleh846/used-cars-for-sale-data-pakistan"
+licence = "CC0"
+country = "Pakistan"
+currency = "PKR"
+price_year = 2022
+files = "*.csv"
+columns = { title = "name", year = "model_year", distance = "mileage", engine = "engine_capacity", fuel = "engine_type", transmission = "transmission", price = "price" }
+
+[[source]]
+id = "india-2021"
+kaggle = "vrajesh0sharma7/used-car-price-prediction"
+licence = "CC0"
+country = "India"
+currency = "INR"
+price_year = 2021
+files = "*.csv"
+columns = { brand = "make", model = "model", year = "yr_mfr", distance = "kms_run", fuel = "fuel_type", transmission = "transmission", price = "sale_price" }
+
+[[source]]
+id = "india-2024"
+kaggle = "mohitkumar282/used-car-dataset"
+licence = "CC0"
+country = "India"
+currency = "INR"
+price_year = 2024
+files = "used_cars_dataset_v2.csv"
+columns = { brand = "Brand", model = "model", year = "Year", distance = "kmDriven", fuel = "FuelType", transmission = "Transmission", price = "AskPrice" }
+
+[[source]]
+id = "india-2025"
+kaggle = "pankajmaulekhi/indian-second-hand-cars-dataset"
+licence = "CC0"
+country = "India"
+currency = "INR"
+price_year = 2025
+files = "*.csv"
+columns = { title = "vehical_name", year = "Registration Year", distance = "Kms Driven", engine = "Engine Displacement", fuel = "Fuel Type", transmission = "Transmission", price = "vehical_price" }
+
+[[source]]
+id = "usa-2015-auctions"
+kaggle = "tunguz/used-car-auction-prices"
+licence = "CC0"
+country = "United States"
+currency = "USD"
+price_year = 2015
+files = "*.csv"
+distance = "miles"
+columns = { brand = "make", model = "model", year = "year", distance = "odometer", transmission = "transmission", price = "sellingprice" }
+
+[[source]]
+id = "usa-2022"
+kaggle = "juanmerinobermejo/us-sales-cars-dataset"
+licence = "Apache 2.0"
+country = "United States"
+currency = "USD"
+price_year = 2022
+files = "*.csv"
+distance = "miles"
+encoding = "utf-16"
+columns = { brand = "Brand", model = "Model", year = "Year", distance = "Mileage", price = "Price" }
+
+[[source]]
+id = "usa-2023"
+kaggle = "andreinovikov/used-cars-dataset"
+licence = "CC0"
+country = "United States"
+currency = "USD"
+price_year = 2023
+files = "*.csv"
+distance = "miles"
+columns = { brand = "manufacturer", model = "model", year = "year", distance = "mileage", engine = "engine", fuel = "fuel_type", transmission = "transmission", price = "price" }
+
+[[source]]
+id = "usa-2023-february"
+kaggle = "georgejnr/used-and-new-cars-datasets"
+licence = "CC0"
+country = "United States"
+currency = "USD"
+price_year = 2023
+files = "*.csv"
+distance = "miles"
+columns = { title = "Model", year = "Year", distance = "Mileage", price = "Price" }
+
+[[source]]
+id = "usa-2023-cars-com"
+kaggle = "taeefnajib/used-car-price-prediction-dataset"
+licence = "CC BY 4.0"
+country = "United States"
+currency = "USD"
+price_year = 2023
+files = "*.csv"
+distance = "miles"
+columns = { brand = "brand", model = "model", year = "model_year", distance = "milage", engine = "engine", fuel = "fuel_type", transmission = "transmission", price = "price" }
+
+[[source]]
+id = "canada-2022"
+kaggle = "samsullivandelgobbo/autotraderca-vehicle-listings-w-price-250k"
+licence = "CC0"
+country = "Canada"
+currency = "CAD"
+price_year = 2022
+files = "*.csv"
+columns = { title = "title", year = "title", distance = "odometer", price = "price" }
+
+[[source]]
+id = "georgia-2022"
+kaggle = "deepcontractor/car-price-prediction-challenge"
+licence = "CC0"
+country = "Georgia"
+currency = "USD"
+price_year = 2022
+files = "*.csv"
+columns = { brand = "Manufacturer", model = "Model", year = "Prod. year", distance = "Mileage", engine = "Engine volume", fuel = "Fuel type", transmission = "Gear box type", price = "Price" }
+
+[[source]]
+id = "russia-2024"
+kaggle = "volkanastasia/dataset-of-used-cars"
+licence = "Apache 2.0"
+country = "Russia"
+currency = "RUB"
+price_year = 2024
+files = "*.csv"
+columns = { brand = "car_brand", model = "car_model", age = "car_age", distance = "car_mileage", engine = "car_engine_capacity", fuel = "car_fuel", transmission = "car_transmission", price = "car_price" }
+
+[[skipped]]
+kaggle = "austinreese/craigslist-carstrucks-data"
+reason = "Too large for this project: 1.4 GB when unpacked"
+
+[[skipped]]
+kaggle = "syedanwarafridi/vehicle-sales-data"
+reason = "The same auction list as usa-2015-auctions"
+
+[[skipped]]
+kaggle = "yaminh/german-car-insights"
+reason = "Has the same columns and size limit as a part of germany-2023"
+
+[[skipped]]
+kaggle = "talhabarkaatahmad/pakistan-used-car-prices-2023"
+reason = "Its share-alike licence cannot be mixed with the others"
+
+[[skipped]]
+kaggle = "yaaryiitturan/auto-scout-car-price"
+reason = "The same file as germany-2019"
+
+[[skipped]]
+kaggle = "oguzarar/turkey-used-car-prices-april-2026"
+reason = "Its share-alike licence cannot be mixed with the others"
+
+[[skipped]]
+kaggle = "sidh0x/algeria-used-and-new-cars-market-dataset-ouedkniss"
+reason = "Its share-alike licence cannot be mixed with the others"
+
+[[skipped]]
+kaggle = "nehalbirla/vehicle-dataset-from-cardekho"
+reason = "Its share-alike licence cannot be mixed with the others"
+
+[[skipped]]
+kaggle = "anandmahajan84/used-cars-dealer-inventory-uk"
+reason = "A software licence (GPL 2), unclear for data"
+
+[[skipped]]
+kaggle = "utkubasar/turkey-used-cars-listings"
+reason = "Does not say the year of the car"
+
+[[skipped]]
+kaggle = "promptcloud/autoscout-automotive-data"
+reason = "Has no prices"
+
+[[skipped]]
+kaggle = "owaiskhan9654/uae-car-used-dataset"
+reason = "A price guide, not listings"
+
+[[skipped]]
+kaggle = "vagnerbessa/average-car-prices-bazil"
+reason = "Average prices, not listings"
+
+[[skipped]]
+kaggle = "bwabomaulid/car-price-prediction"
+reason = "Made for a competition, not real listings"
+
+[[skipped]]
+kaggle = "mohamedsaad254/uae-used-cars-analysis-full-project-v1-0"
+reason = "Could not confirm that the listings are real"
+
+[[skipped]]
+kaggle = "otabekrazzoqov/chinese-used-cars-dataset"
+reason = "Brand names are translated word by word, so they cannot be matched"
+
+[[skipped]]
+kaggle = "alexandersylvester/craigslist-cars-in-british-columbia"
+reason = "Free text without a column for the year"
+
+[[skipped]]
+kaggle = "llaiba/pakistan-used-cars-dataset"
+reason = "A copy of a dataset with a share-alike licence"
+
+[[skipped]]
+kaggle = "ethanwitek/used-cars-listings-dataset"
+reason = "Does not name the model of the car"
+
+[[skipped]]
+kaggle = "imadkhattak/pakwheel-cars-data"
+reason = "Mixes prices in lakh and crore without saying which"

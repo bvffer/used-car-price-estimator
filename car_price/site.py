@@ -75,7 +75,31 @@ def picture(name: str, description: str) -> str:
     return f'<div class="scroll" tabindex="0" role="region" aria-label="{label}">{image}</div>'
 
 
-def page(metrics: dict, insights: dict, classes: dict) -> str:
+def market_section(market: dict) -> str:
+    """The second dataset: many sources in one table."""
+    sources = market["sources"]
+    source_table = table(
+        ["Source", "Country", "Year", "Licence", "Downloaded", "Bad rows", "Copies", "Used"],
+        [[row["id"], row["country"], str(row["price_year"]), row["licence"], f"{row['downloaded']:,}",
+          f"{sum(row['removed'].values()):,}", f"{row['copies']:,}", f"{row['kept']:,}"] for row in sources],
+        "All data sources", 2,
+    )
+    skipped = table(["Dataset", "Why it was left out"], [[r["kaggle"], r["reason"]] for r in market["skipped"]],
+                    "Datasets that were left out", 2)
+    return f"""<h2 id="market">One table from {len(sources)} datasets</h2>
+<p>A second pipeline collects used-car listings from Kaggle and gives them the same columns, units, words and currency.
+It is a separate dataset: the model above learned only from the Indian file.</p>
+<dl>
+<div><dt>Rows downloaded</dt><dd>{sum(row['downloaded'] for row in sources):,}</dd></div>
+<div><dt>Clean cars kept</dt><dd>{market['rows']:,}</dd></div>
+<div><dt>Countries</dt><dd>{len({row['country'] for row in sources})}</dd></div>
+</dl>
+<p>Each source gives at most {market['share']:,} random cars, so a large one cannot hide the others.</p>
+<details><summary>All {len(sources)} sources</summary>{source_table}</details>
+<details><summary>{len(market['skipped'])} datasets that were checked and left out</summary>{skipped}</details>"""
+
+
+def page(metrics: dict, insights: dict, classes: dict, market: dict) -> str:
     chosen, models, rows = metrics["chosen"], metrics["comparison"], insights["rows"]
     result, effects = metrics["test"][chosen], insights["like_for_like"]
     methods, best_method = classes["comparison"], classes["comparison"][0]
@@ -133,7 +157,8 @@ def page(metrics: dict, insights: dict, classes: dict) -> str:
 <h1>What is a used car worth?</h1>
 <p>{len(models)} models learned from {rows['used']:,} used cars listed in India up to 2019. These are the results.</p>
 <nav aria-label="Sections"><a href="#price">Price</a> <a href="#categories">Categories</a>
-<a href="#data">Data</a> <a href="#method">How it was made</a> <a href="{REPO}">Code on GitHub</a></nav>
+<a href="#data">Data</a> <a href="#market">Many sources</a>
+<a href="#method">How it was made</a> <a href="{REPO}">Code on GitHub</a></nav>
 </header>
 
 <h2 id="price">Predicting the price</h2>
@@ -186,6 +211,8 @@ def page(metrics: dict, insights: dict, classes: dict) -> str:
 {picture("05_price_by_brand", "Usual price of each brand")}
 {picture("01_price_spread", "How the prices are spread")}
 
+{market_section(market)}
+
 <h2 id="method">How it was made</h2>
 <ol>
 <li><strong>Data.</strong> <a href="{DATASET}">Cars4U on Kaggle</a>, {rows['downloaded']:,} rows.</li>
@@ -218,12 +245,13 @@ You can also <a href="../">price a car in the app</a>.</p></footer>
 
 
 def write(target: Path = SITE_DIR, source: Path = ARTIFACTS_DIR, charts: Path = CHARTS_DIR) -> Path:
+    market = json.loads((ROOT / "market_data" / "report.json").read_text(encoding="utf-8"))
     metrics, insights, classes = (
         json.loads((source / name).read_text(encoding="utf-8"))
         for name in (METRICS_FILE, INSIGHTS_FILE, CLASSES_FILE)
     )
     target.mkdir(parents=True, exist_ok=True)
-    (target / "index.html").write_text(page(metrics, insights, classes), encoding="utf-8")
+    (target / "index.html").write_text(page(metrics, insights, classes, market), encoding="utf-8")
     shutil.copytree(charts, target / "charts", dirs_exist_ok=True)
     return target
 

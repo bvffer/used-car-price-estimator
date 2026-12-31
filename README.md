@@ -186,6 +186,74 @@ For the same car with one thing different:
 
 All pictures are in [`charts/`](charts).
 
+## One table from 30 datasets
+
+`market/`
+
+A second pipeline collects used-car listings from Kaggle and puts them in one clean table: **99,990 cars from 13 countries**, chosen from 3,814,315 downloaded rows. It is separate from the price model above, which learned only from the Indian file.
+
+```mermaid
+flowchart LR
+    A[30 Kaggle datasets] --> B[Raw files<br/>never changed]
+    B --> C[Same columns, units,<br/>words and US dollars]
+    C --> D[Remove bad rows,<br/>count the reasons]
+    D --> E[Remove copies]
+    E --> F[Equal share<br/>from each source]
+    F --> G[cars.csv.gz<br/>and report.json]
+```
+
+- **One entry for each source.** [`sources.toml`](market/sources.toml) says which column is which, the currency, the unit and the licence. A new dataset needs an entry, not new code.
+- **Units.** Miles become kilometers, liters become cc, and "₹2.60 Lakh" becomes 260,000.
+- **Words.** "Dizel" and "Diesel" are one fuel, "vw" and "Volkswagen" one brand, and "corolla gli 1.6" becomes "corolla".
+- **Dollars.** Each price uses the average World Bank rate of the year it was collected. There is no 2026 average yet, so 2026 listings use 2025.
+- **Bad rows.** Rows without a price, year, distance, brand or model are removed, and so are impossible values and new cars. The report counts each reason.
+- **Copies.** Two listings with the same country, brand, model, year, distance and price count as one car, also across datasets.
+- **Licences.** Only CC0, CC BY 4.0, MIT and Apache 2.0, as stated on Kaggle. 20 other datasets were checked and left out, each with its reason.
+
+<details>
+<summary>All 30 sources</summary>
+
+| Source | Country | Licence | Downloaded | Bad rows | Copies | Used |
+|---|---|---|---:|---:|---:|---:|
+| [egypt-2026](https://www.kaggle.com/datasets/horiaradwan/egypt-used-cars-until-aug-2026) | Egypt | Apache 2.0 | 24,857 | 1,650 | 2,148 | 3,333 |
+| [egypt-2026-hatla2ee](https://www.kaggle.com/datasets/amrreffat7/egyptian-used-cars-prices-specs-and-mileage) | Egypt | MIT | 14,277 | 3,776 | 2,771 | 3,333 |
+| [egypt-2024](https://www.kaggle.com/datasets/abdelrahmanahmed110/used-cars-for-sale-in-egypt) | Egypt | Apache 2.0 | 33,559 | 3,634 | 10,212 | 3,333 |
+| [saudi-2021](https://www.kaggle.com/datasets/saudidata2030/saudi-used-cars-market) | Saudi Arabia | Apache 2.0 | 8,035 | 2,627 | 29 | 3,333 |
+| [morocco-2024](https://www.kaggle.com/datasets/lalit7881/moroccan-used-cars-dataset-mucars-2024) | Morocco | CC0 | 101,896 | 26,547 | 16,399 | 3,333 |
+| [turkey-2025](https://www.kaggle.com/datasets/eyupyilmazx/turkish-used-cars-dataset-december-2025) | Turkey | CC0 | 253,344 | 116 | 4,191 | 3,333 |
+| [turkey-2025-october](https://www.kaggle.com/datasets/selcukwashere/turkish-recent-automobile-sales) | Turkey | MIT | 3,744 | 25 | 70 | 3,333 |
+| [poland-2022](https://www.kaggle.com/datasets/aleksandrglotov/car-prices-poland) | Poland | CC0 | 117,927 | 10,920 | 6,255 | 3,333 |
+| [poland-2022-may](https://www.kaggle.com/datasets/krzysztofdogowski/used-cars-poland-with-links-may-2022) | Poland | CC0 | 152,943 | 13,914 | 16,314 | 3,333 |
+| [poland-2023](https://www.kaggle.com/datasets/wspirat/poland-used-cars-offers) | Poland | CC0 | 91,523 | 11,084 | 8,113 | 3,333 |
+| [germany-2016](https://www.kaggle.com/datasets/sijovm/used-cars-data-from-ebay-kleinanzeigen) | Germany | CC0 | 371,528 | 45,364 | 132,816 | 3,333 |
+| [germany-2019](https://www.kaggle.com/datasets/duygujones/autoscout24-car-sales2019) | Germany | Apache 2.0 | 15,915 | 2,362 | 1,648 | 3,333 |
+| [germany-2021](https://www.kaggle.com/datasets/ander289386/cars-germany) | Germany | CC0 | 46,405 | 3,860 | 1,430 | 3,333 |
+| [germany-2023](https://www.kaggle.com/datasets/wspirat/germany-used-cars-dataset-2023) | Germany | CC0 | 251,079 | 16,741 | 5,745 | 3,333 |
+| [uk-2020](https://www.kaggle.com/datasets/adityadesai13/used-car-dataset-ford-and-mercedes) | United Kingdom | CC0 | 99,187 | 2,298 | 1,475 | 3,333 |
+| [pakistan-2020](https://www.kaggle.com/datasets/spideysloth/pakwheels-cars-dataset) | Pakistan | CC0 | 56,186 | 1,580 | 3,049 | 3,333 |
+| [pakistan-2021](https://www.kaggle.com/datasets/mustafaimam/used-car-prices-in-pakistan-2021) | Pakistan | CC0 | 80,572 | 6,102 | 6,798 | 3,333 |
+| [pakistan-2021-december](https://www.kaggle.com/datasets/ebrahimhaquebhatti/75000-used-cars-dataset-with-specifications) | Pakistan | CC0 | 76,690 | 5,293 | 12,762 | 3,333 |
+| [pakistan-2022](https://www.kaggle.com/datasets/saleh846/used-cars-for-sale-data-pakistan) | Pakistan | CC0 | 75,899 | 8,267 | 9,000 | 3,333 |
+| [india-2021](https://www.kaggle.com/datasets/vrajesh0sharma7/used-car-price-prediction) | India | CC0 | 7,400 | 13 | 1 | 3,333 |
+| [india-2024](https://www.kaggle.com/datasets/mohitkumar282/used-car-dataset) | India | CC0 | 14,993 | 340 | 1,355 | 3,333 |
+| [india-2025](https://www.kaggle.com/datasets/pankajmaulekhi/indian-second-hand-cars-dataset) | India | CC0 | 10,224 | 288 | 367 | 3,333 |
+| [usa-2015-auctions](https://www.kaggle.com/datasets/tunguz/used-car-auction-prices) | United States | CC0 | 558,837 | 13,685 | 112 | 3,333 |
+| [usa-2022](https://www.kaggle.com/datasets/juanmerinobermejo/us-sales-cars-dataset) | United States | Apache 2.0 | 144,867 | 89,365 | 83 | 3,333 |
+| [usa-2023](https://www.kaggle.com/datasets/andreinovikov/used-cars-dataset) | United States | CC0 | 762,091 | 7,966 | 9,186 | 3,333 |
+| [usa-2023-february](https://www.kaggle.com/datasets/georgejnr/used-and-new-cars-datasets) | United States | CC0 | 115,762 | 48,350 | 3,134 | 3,333 |
+| [usa-2023-cars-com](https://www.kaggle.com/datasets/taeefnajib/used-car-price-prediction-dataset) | United States | CC BY 4.0 | 4,009 | 179 | 13 | 3,333 |
+| [canada-2022](https://www.kaggle.com/datasets/samsullivandelgobbo/autotraderca-vehicle-listings-w-price-250k) | Canada | CC0 | 259,240 | 66,101 | 7,850 | 3,333 |
+| [georgia-2022](https://www.kaggle.com/datasets/deepcontractor/car-price-prediction-challenge) | Georgia | CC0 | 19,237 | 1,860 | 3,139 | 3,333 |
+| [russia-2024](https://www.kaggle.com/datasets/volkanastasia/dataset-of-used-cars) | Russia | Apache 2.0 | 42,089 | 1,616 | 172 | 3,333 |
+
+</details>
+
+Prices from different countries and years are not directly comparable: taxes, supply and inflation differ. Most are asking prices, but `usa-2015-auctions` has final auction prices.
+
+```bash
+python -m market.ingest    # downloads everything, then writes market_data/
+```
+
 ## Run it
 
 You need Python 3.14.
@@ -241,6 +309,12 @@ app_pages/            the five pages of the app
 streamlit_app.py      starts the app
 artifacts/            trained model and results, written by training
 charts/               pictures, written by training
+market/               the pipeline for many datasets
+├── sources.toml      one entry for each dataset
+├── rates.json        yearly exchange rates from the World Bank
+├── standardize.py    same columns, units and words
+└── ingest.py         download, checks, copies and saving
+market_data/          the clean table and its report, written by the pipeline
 tests/                automatic checks
 web/                  page that runs the app in the browser
 .github/workflows/    tests, training and publishing
@@ -253,6 +327,7 @@ web/                  page that runs the app in the browser
 | `tests.yml` | Every push and pull request | Style check and tests, including opening every app page |
 | `train.yml` | When the training code changes, or by hand | Trains, checks, and saves the model and charts to the repo |
 | `classify.yml` | After `train.yml`, when `classify.py` changes, or by hand | Compares the classifiers for the four categories and saves the results |
+| `data.yml` | When the data pipeline changes, or by hand | Downloads every dataset and builds the table |
 | `website.yml` | When the app or the results change | Publishes the app and the results page |
 
 There is no training schedule, because the data never changes.

@@ -6,6 +6,7 @@ on:
     paths:
       - "app_pages/**"
       - "car_price/**"
+      - "market_data/report.json"
       - "web/**"
       - "streamlit_app.py"
       - ".streamlit/config.toml"
