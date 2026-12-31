@@ -15,8 +15,8 @@ chosen, test = result["chosen"], result["test"]
 st.title(f"One model for {len(countries)} countries")
 usable = sum(row["usable"] for row in data["sources"])
 st.write(
-    f"{len(sources)} Kaggle datasets were cleaned and joined, with all prices in US dollars. {usable:,} cars passed every "
-    f"check. {len(comparison)} models were compared, and the best, **{chosen}**, learned from "
+    f"{len(sources)} Kaggle datasets were cleaned and joined, with all prices in US dollars. {usable:,} cars passed "
+    f"every check. {len(comparison)} models were compared, and the best, **{chosen}**, learned from "
     f"{result['rows']['train']:,} cars. The largest sources are limited, so they cannot hide the smaller countries."
 )
 a, b, c = st.columns(3)
