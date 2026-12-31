@@ -9,9 +9,12 @@ on:
       - "car_price/classify.py"
       - ".github/workflows/classify.yml"
   workflow_dispatch:
+    inputs:
+      run:
+        description: The run of train.yml with the new price model (leave empty for the published one)
 
 permissions:
-  contents: write
+  contents: read
   actions: write
 
 # Shared with train.yml, so the two never save results at the same time.
@@ -23,12 +26,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: ./.github/actions/setup
         with:
-          python-version: "3.14"
-          cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: pip install -r requirements-dev.txt
+          run: ${{ inputs.run }}
       - name: Compare the classifiers for the four price categories
         shell: bash  # stops when the training fails, even though its output is also copied to the run page
         run: |
@@ -39,20 +39,15 @@ jobs:
         run: python -m car_price.charts
       - name: Check the results and the app
         run: python -m pytest tests -q
-      - name: Save the results
-        run: |
-          git add artifacts charts
-          if git diff --cached --quiet; then
-            echo "Nothing changed"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update the price categories"
-          git pull --rebase -q
-          git push
-      # A push made by a workflow does not start other workflows, so start the website update here.
-      - name: Update the website
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: |
+            artifacts
+            charts
+            !charts/1[56]_*
+      - name: Publish on Hugging Face
+        if: github.ref_name == 'main'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run website.yml
+        run: gh workflow run huggingface.yml -f run="$GITHUB_RUN_ID"

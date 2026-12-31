@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from app_pages.shared import exact, get_estimator
-from car_price.config import MAX_KILOMETERS, RANGE_COVERAGE, USD_PER_LAKH, WORST_ALLOWED_ERROR
+from car_price.config import HUB_PAGE, MAX_KILOMETERS, RANGE_COVERAGE, USD_PER_LAKH, WORST_ALLOWED_ERROR
 
 REPO = "https://github.com/bvffer/used-car-price-estimator"
 CODE = f"{REPO}/blob/main"
@@ -16,6 +16,9 @@ rows, missing = insights["rows"], insights["missing"]
 comparison = pd.DataFrame(metrics["comparison"])
 chosen = metrics["chosen"]
 result = metrics["test"][chosen]
+data, market = estimator.market_data, estimator.market_models
+sources, cars = data["sources"], market["rows"]
+countries = len(market["countries"])
 
 
 def usd(value: float) -> str:
@@ -24,24 +27,77 @@ def usd(value: float) -> str:
 
 st.title("How it was made")
 st.write(
-    "This project is a full machine learning cycle, from a raw file to this website. Every number on this page comes "
-    f"from the last training. The code is on [GitHub]({REPO})."
+    "This project is a full machine learning cycle, from raw files to this website. It has two parts: a large one with "
+    f"{countries} countries, and a smaller one for India, which prices the cars in this app. Every number on this page "
+    f"comes from the last training. The [models and data](https://huggingface.co/{HUB_PAGE}) are on Hugging Face, and "
+    f"the [code]({REPO}) is on GitHub."
 )
 
-st.header("1. The question")
+st.header(f"Part 1: {countries} countries")
+a, b, c = st.columns(3)
+a.metric("Rows downloaded", f"{sum(row['downloaded'] for row in sources):,}")
+b.metric("Cars that passed every check", f"{sum(row['usable'] for row in sources):,}")
+c.metric("Cars used for training", f"{cars['train']:,}")
+
+st.subheader("Collecting")
+st.write(
+    f"{len(sources)} datasets come from Kaggle. Each one has different column names, units, languages and currencies. "
+    "One settings file says how to read each of them, so a new dataset needs an entry and no new code. "
+    f"{len(data['skipped'])} other datasets were checked and left out, for example because they were copies or had no "
+    "prices."
+)
+
+st.subheader("Cleaning")
+st.dataframe(pd.DataFrame([
+    ("Different units", "Miles become km, liters become cc, and kW becomes horsepower."),
+    ("Different money", "All prices become US dollars, with the World Bank rate of the year they were collected."),
+    ("Different words", "\"Dizel\" is \"Diesel\", and \"3er\", \"3 serisi\" and \"320i\" are the BMW 3 series."),
+    ("Empty columns", "\"1.6 TDI 110 PS DSG\" also gives the engine, fuel, power and gearbox."),
+    ("Weak records", "Rows with no price, year, distance or known brand are removed, and so are new cars."),
+    ("Wrong years", "More than 80,000 km for each year of age is not believable, so the car is removed."),
+    ("Prices that are not real", "One source repeats the same few low prices, so its prices below $2,000 are removed."),
+    ("Copies", "The same car counts once, also when it is in two datasets."),
+], columns=["Problem", "What was done"]), hide_index=True, width="stretch")
+
+st.subheader("Choosing the records")
+st.write(
+    "More cars made the model better, but the largest sources would hide the smaller countries. So each source gives "
+    f"a limited number of random cars: {data['training_rows']:,} in total."
+)
+
+st.subheader("Models")
+st.write(
+    f"{len(market['comparison'])} models were compared with cross-validation on {cars['compared']:,} cars. "
+    f"**{market['chosen']}** won and then learned from {cars['train']:,} cars. {cars['test']:,} other cars were locked "
+    "away and used once, at the end. Listings of the same car always stay together, so no car is on both sides."
+)
+fewer, more = market["test_fewer_cars"], market["test"]
+st.dataframe(pd.DataFrame([
+    (f"{size:,} cars", exact(row["mae"]), f"{row['median_error_pct']:.1f}%", f"{row['within_20_pct']:.0f}%")
+    for size, row in ((cars["compared"], fewer), (cars["train"], more))
+], columns=["Learned from", "Average error", "Typical error", "Within 20%"]), hide_index=True, width="stretch")
+st.page_link("app_pages/market.py", label="See the results for each country", icon=":material/public:")
+
+st.header("Part 2: India")
+st.write(
+    "This is the model that prices a car in this app. It is small enough to run in a browser, and its file has details "
+    "that most other sources do not have, such as the city and the number of owners."
+)
+
+st.subheader("1. The question")
 st.write(
     "A buyer wants to know if a price is fair. A seller wants to know what to ask. One number is not enough for that, "
     "because two similar cars rarely have the same price. So the goal was a price **range**, plus a clear warning when "
     "the model knows little about a car."
 )
 
-st.header("2. The data")
+st.subheader("2. The data")
 st.markdown(
     f"[Cars4U on Kaggle]({DATASET}): {rows['downloaded']:,} used cars listed in India, up to 2019. Each row has the "
     "car's name, city, year, distance, fuel, gearbox, owner, fuel economy, engine, power, seats and price."
 )
 
-st.header("3. Cleaning")
+st.subheader("3. Cleaning")
 st.dataframe(pd.DataFrame([
     ("Rows without a price", f"{rows['without_price']:,} left out. A model cannot learn from them."),
     ("Repeated rows", "Removed, also when only the capital letters differ."),
@@ -58,7 +114,7 @@ st.write(
     "Expensive cars were kept, because they are real."
 )
 
-st.header("4. A fair test")
+st.subheader("4. A fair test")
 st.write(
     f"Before any model was tried, {metrics['rows']['test']:,} cars (20%) were locked away. They were used once, at "
     f"the end. Every decision below used only the other {metrics['rows']['train']:,} cars, with "
@@ -69,7 +125,7 @@ st.write(
     "times. Filling, scaling and encoding are learned again each time from the learning parts only, so nothing leaks."
 )
 
-st.header("5. Features")
+st.subheader("5. Features")
 st.markdown(
     "- **Numbers:** distance, age, engine, power, seats and fuel economy, put on the same scale.\n"
     "- **Categories:** brand, city, fuel, gearbox and owner become yes/no columns.\n"
@@ -87,7 +143,7 @@ if metrics["feature_test"]:
         "Calculated ratios, such as km per year, were tested too and left out of the final model."
     )
 
-st.header("6. Models")
+st.subheader("6. Models")
 families = comparison.groupby("family", sort=False).agg(
     Models=("model", ", ".join), best=("cv_mae", "min")
 ).reset_index()
@@ -110,7 +166,7 @@ if chosen == "SVR":
     )
 st.page_link("app_pages/models.py", label="See every model and its predictions", icon=":material/leaderboard:")
 
-st.header("7. The final test")
+st.subheader("7. The final test")
 st.markdown(
     f"On the {metrics['rows']['test']:,} locked cars, {chosen} had:\n"
     f"- an average error of **{usd(result['mae'])}**\n"
@@ -123,14 +179,14 @@ st.write(
     "test, the final model learned again from all the cars."
 )
 
-st.header("8. The price range")
+st.subheader("8. The price range")
 st.write(
     "The range comes from the model's own mistakes in cross-validation, measured separately for each price level. It "
     f"is built to hold {RANGE_COVERAGE:.0%} of real prices, and it held {metrics['range']['test_coverage']:.0%} on the "
     "test cars."
 )
 
-st.header("9. Four price categories")
+st.subheader("9. Four price categories")
 classes = estimator.classes
 methods = pd.DataFrame(classes["comparison"])
 direct = methods[~methods["family"].isin(["Price model", "Baseline"])].iloc[0]
@@ -148,22 +204,24 @@ st.write(
 )
 st.page_link("app_pages/categories.py", label="See the categories and their mistakes", icon=":material/category:")
 
-st.header("10. Automation")
+st.header("Automation")
 st.dataframe(pd.DataFrame([
     ("Tests", "Every change", "Checks the code style, the cleaning, the training and every page of this app."),
-    ("Train the price model", "When the training code changes", "Runs the price cycle and saves the model and charts."),
+    ("Collect the data and train", "When its code changes", "Builds the large table and trains the model of part 1."),
+    ("Train the price model", "When the training code changes", "Runs the Indian price cycle."),
     ("Train the classifiers", "After the price model, or alone", "Compares the methods for the four categories."),
-    ("Website", "When the app or the results change", "Publishes the app and the results page."),
+    ("Publish on Hugging Face", "After each training", "Uploads the models, the data and this app."),
 ], columns=["GitHub workflow", "When", "What it does"]), hide_index=True, width="stretch")
 st.write(
     "The website has no server. Stlite runs Streamlit and the model inside your browser, so the first visit is slower "
     "and hosting is free. The model is saved as plain numbers, so the browser does not download scikit-learn."
 )
 
-st.header("11. Limits")
+st.header("Limits")
 st.markdown(
-    "- The prices are from India and end in 2019. Do not use them for another country or for today.\n"
-    "- The model does not know about accidents, service history or extras.\n"
+    "- The app's prices are from India and end in 2019. Do not use them for another country or for today.\n"
+    "- In part 1, countries and years are not directly comparable, and most prices are asking prices.\n"
+    "- The Indian model does not know about accidents, service history or extras.\n"
     "- The file does not say if its prices are asking prices or final prices.\n"
     "- Rare and very expensive cars have few examples, so their estimates are less certain.\n"
     "- Some odd prices were left in, because nothing proves that they are wrong."
@@ -171,11 +229,12 @@ st.markdown(
 
 st.header("Where to find each step in the code")
 st.markdown(
+    f"- [market]({REPO}/tree/main/market): everything in part 1\n"
     f"- [data.py]({CODE}/car_price/data.py): download and cleaning\n"
     f"- [features.py]({CODE}/car_price/features.py): features\n"
     f"- [models.py]({CODE}/car_price/models.py): the {len(comparison)} models\n"
     f"- [train.py]({CODE}/car_price/train.py): the full cycle\n"
     f"- [classify.py]({CODE}/car_price/classify.py): the four price categories\n"
-    f"- [evaluate.py]({CODE}/car_price/evaluate.py): errors, price range and importance\n"
-    f"- [charts]({REPO}/tree/main/charts): every chart as a picture"
+    f"- [evaluate.py]({CODE}/car_price/evaluate.py): errors, price range and importance"
+    f"\n- [charts](https://huggingface.co/{HUB_PAGE}/tree/main/charts): every chart as a picture"
 )

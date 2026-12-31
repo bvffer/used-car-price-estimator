@@ -7,8 +7,10 @@ import numpy as np
 import pandas as pd
 
 KM_PER_MILE = 1.609344
+HP_PER_KW = 1.35962
 COLUMNS = [
-    "source", "country", "brand", "model", "year", "kilometers", "fuel", "transmission", "engine_cc",
+    "source", "country", "brand", "model", "version", "year", "kilometers", "fuel", "transmission", "engine_cc",
+    "power_hp", "body", "drive", "condition", "damaged",
     "price_local", "currency", "price_year", "price_usd",
 ]
 
@@ -38,9 +40,47 @@ FUELS = {
     "Petrol": r"petrol|gasoline|gasolina|benz|benz[iy]n|essence|\bgas\b|super|regular|flex",
 }
 GEARBOXES = {
-    "Automatic": r"auto|otomatik|cvt|tiptronic|dsg|steptronic|dct|variator|a/t",
-    "Manual": r"man|düz|duz|m/t|schalt",
+    "Automatic": r"auto|otomatik|cvt|tiptronic|dsg|steptronic|dct|variator|a/t|^yes$",
+    "Manual": r"man|düz|duz|m/t|schalt|^no$",
 }
+BODIES = {
+    "SUV": r"suv|jeep|off.?road|crossover|geländewagen",
+    "Van": r"van|bus|minivan|mpv|transporter|microbus",
+    "Pickup": r"pick.?up|supercrew|truck|\bcab\b",
+    "Wagon": r"wagon|kombi|estate|universal|station",
+    "Convertible": r"cabrio|convertible|roadster",
+    "Coupe": r"coup",
+    "Hatchback": r"hatch|kleinwagen|compact",
+    "Sedan": r"sedan|limousine|saloon",
+}
+DRIVES = {
+    "All wheels": r"4x4|4wd|awd|all.?wheel|four.?wheel|4matic|quattro",
+    "Front": r"front|fwd",
+    "Rear": r"rear|rwd",
+}
+# Only words with one clear meaning, for the text about the version.
+VERSION_WORDS = {
+    "fuel": {
+        "Hybrid": r"\b(hybrid|hybride|phev|e-?tron tfsi|e-power)\b", "Electric": r"\b(electric|bev)\b",
+        "CNG or LPG": r"\b(cng|lpg)\b",
+        "Diesel": r"\b(diesel|dizel|tdi|cdi|tdci|dci|(blue)?hdi|crdi|cdti|jtdm?|multijet|m-?jet|d-?4d|ddis)\b",
+        "Petrol": r"\b(tsi|tfsi|fsi|tce|vti|vvti|vvt-i|puretech|ecoboost|gdi|t-gdi|thp|mpi|benzin|petrol)\b",
+    },
+    "transmission": {
+        "Automatic": r"\b(automati[ck]|automat|dsg|edc|cvt|(step|tip|s[ -]?)tronic|dct|eat[68]|prosmatec)\b",
+        "Manual": r"\b(manual|schaltgetriebe|[56][ -]?speed manual)\b",
+    },
+    "body": {
+        "Convertible": r"\b(cabrio|cabriolet|convertible|roadster)\b", "Coupe": r"\bcoupe\b",
+        "Wagon": r"\b(avant|touring|turnier|kombi|estate|sportwagen|sports tourer|wagon)\b",
+        "Pickup": r"\b(crew cab|supercrew|double cab|quad cab|pickup|pick up)\b",
+        "Hatchback": r"\b(hatchback|sportback)\b", "Sedan": r"\bsedan\b",
+    },
+    "drive": {
+        "All wheels": r"\b(4x4|4wd|awd|quattro|4matic|xdrive|4motion)\b", "Front": r"\bfwd\b", "Rear": r"\brwd\b",
+    },
+}
+DAMAGED = {"No": r"^(nein|no|none.*|0(\.0)?)$", "Yes": r"^(ja|yes|at least.*|1(\.0)?)$"}
 
 
 def plain(text: str) -> str:
@@ -90,6 +130,45 @@ def to_engine(values: pd.Series) -> pd.Series:
     return size.where(size >= 20, size * 1000).round().where(lambda cc: cc.between(500, 9000))
 
 
+def to_power(values: pd.Series) -> pd.Series:
+    """Horsepower from "103.6 bhp", 116 or "300.0HP 3.7L V6". Text must name the unit when it has other numbers."""
+    if not pd.api.types.is_numeric_dtype(values):
+        named = values.astype("string").str.extract(r"(\d+(?:\.\d+)?)\s*(?:hp|bhp|ps)", flags=re.IGNORECASE)[0]
+        values = named.astype(float).fillna(pd.to_numeric(values, errors="coerce"))
+    return values.astype(float)
+
+
+def to_condition(values: pd.Series) -> pd.Series:
+    """Words stay words. Auction grades are 1 to 5, and some are written as 10 to 50."""
+    grades = pd.to_numeric(values, errors="coerce")
+    grades = grades.where(grades <= 5, grades / 10).round()
+    words = values.map({raw: plain(raw) or None for raw in values.dropna().unique()}).astype(object)
+    return words.where(grades.isna(), "grade " + grades.astype("Int64").astype("string")).astype(object)
+
+
+def from_version(texts: pd.Series) -> pd.DataFrame:
+    """Facts that sellers write in the text, such as "1.6 TDI 110 PS DSG 4x4"."""
+    text = texts.fillna("").str.lower()
+    litres = text.str.extract(r"(?<![\d.,])([0-8][.,]\d)(?![\d.,])")[0].str.replace(",", ".").astype(float)
+    power = text.str.extract(r"(?<!\d)(\d{2,3}) ?(?:ps|hp|bhp)\b")[0].astype(float)
+    return pd.DataFrame({
+        "engine_cc": (litres * 1000).where(litres.between(0.6, 8.5)), "power_hp": power.where(power.between(20, 1500)),
+        **{name: to_word(text, rules) for name, rules in VERSION_WORDS.items()},
+    })
+
+
+def clean_versions(texts: pd.Series, brands: pd.Series) -> pd.Series:
+    """What the seller wrote about the version, in small letters: "a4 avant 2 0 tdi s line".
+
+    Years and long numbers are removed, so the text cannot contain the price.
+    """
+    cleaned = []
+    for brand, text in zip(brands, texts, strict=True):
+        words = [word for word in plain(text).split() if not re.fullmatch(r"(19|20)\d\d|\d{4,}", word)]
+        cleaned.append(" ".join(dict.fromkeys(words)).removeprefix(f"{plain(brand)} ")[:120].strip() or None)
+    return pd.Series(cleaned, index=texts.index, dtype=object)
+
+
 def to_word(values: pd.Series, rules: dict[str, str]) -> pd.Series:
     """The first rule that matches gives the word. Anything else is left empty."""
     unique = pd.Series(values.dropna().unique())
@@ -103,15 +182,32 @@ def to_word(values: pd.Series, rules: dict[str, str]) -> pd.Series:
 
 
 def split_title(values: pd.Series) -> pd.DataFrame:
-    """ "Honda Vezel 2019 Hybrid" becomes brand Honda and model Vezel."""
+    """ "Honda Vezel 2019 Hybrid" becomes brand Honda and model "vezel"."""
     rows = {}
     for title in values.dropna().unique():
         text = plain(title)
         found = BRAND_START.match(text)
-        rest = re.sub(r"\b(19|20)\d{2}\b.*", "", text[found.end():] if found else "").split()
-        rows[title] = (KNOWN_BRANDS[found[1]] if found else None, rest[0] if rest else None)
+        brand = KNOWN_BRANDS[found[1]] if found else None
+        rest = re.sub(r"\b(19|20)\d{2}\b.*", "", text[found.end():] if found else "").strip()
+        rows[title] = (brand, family(brand, rest) if rest else None)
     pairs = [rows.get(title, (None, None)) for title in values]
     return pd.DataFrame(pairs, columns=["brand", "model"], index=values.index)
+
+
+def family(brand: str, model: str) -> str:
+    """One name for a model range. The exact version stays in the version text.
+
+    BMW "320i", "3er", "3 serisi" and "3" are the 3 series, and Mercedes-Benz "c200" and "c klasse" the c class.
+    """
+    if brand == "BMW":
+        found = re.match(
+            r"(?:seria |serie )?(\d)(?:er|\d\d ?[a-z]*)?(?: (?:series|serisi|serie|seria|er))?(?= |$)", model)
+        return f"{found[1]} series" if found else model
+    if brand == "Mercedes-Benz":
+        found = re.match(r"(?:klasa |classe )?(cla|clk|cls|cl|gla|glb|glc|gle|glk|gls|gl|ml|slk|slc|sl|[abcegrsvx])"
+                         r"(?: ?(?:class|klasse|klasa|classe|serisi|series|\d{2,3} ?[a-z]*))?(?= |$)", model)
+        return f"{found[1]} class" if found else model
+    return model
 
 
 def to_brand(values: pd.Series) -> pd.Series:
@@ -127,7 +223,9 @@ def to_model(models: pd.Series, brands: pd.Series) -> pd.Series:
         text = plain(model)
         for start in (plain(brand), *(other for other, name in OTHER_NAMES.items() if name == brand)):
             text = text.removeprefix(f"{start} ")
-        names[brand, model] = text or None
+        if brand == "Mercedes-Benz":
+            text = text.removeprefix("benz ")
+        names[brand, model] = family(brand, text) if text else None
     return pd.Series([names.get(pair) for pair in zip(brands, models, strict=True)], index=models.index, dtype=object)
 
 
@@ -135,6 +233,7 @@ def shorten_models(cars: pd.DataFrame, least_sources: int = 3) -> pd.Series:
     """Some sources write "corolla gli 1.6" and others "corolla".
 
     A name used by several sources is a real model name. Longer names that start with it become that name.
+    Other names keep their first two words.
     """
     sources = cars.groupby(["brand", "model"])["source"].nunique()
     known = set(sources[sources >= least_sources].index)
@@ -142,7 +241,7 @@ def shorten_models(cars: pd.DataFrame, least_sources: int = 3) -> pd.Series:
     for brand, model in cars[["brand", "model"]].drop_duplicates().itertuples(index=False):
         words = model.split()
         starts = (" ".join(words[:count]) for count in range(len(words), 0, -1))
-        names[brand, model] = next((start for start in starts if (brand, start) in known), model)
+        names[brand, model] = next((start for start in starts if (brand, start) in known), " ".join(words[:2]))
     return pd.Series([names[pair] for pair in zip(cars["brand"], cars["model"], strict=True)], index=cars.index)
 
 
@@ -170,6 +269,17 @@ def standardize(raw: pd.DataFrame, source: dict, rates: dict[str, dict[str, floa
     table["engine_cc"] = to_engine(column("engine"))
     table["fuel"] = to_word(column("fuel"), FUELS)
     table["transmission"] = to_word(column("transmission"), GEARBOXES)
+    power = to_power(column("power")) * (HP_PER_KW if source.get("power_unit") == "kW" else 1)
+    table["power_hp"] = power.round().where(power.between(20, 1500))
+    table["body"] = to_word(column("body"), BODIES)
+    table["drive"] = to_word(column("drive"), DRIVES)
+    table["condition"] = to_condition(column("condition"))
+    table["damaged"] = to_word(column("damaged"), DAMAGED)
+    texts = [column("title" if "title" in names else "model"), *(raw[name] for name in source.get("version", []))]
+    # Only joined here. ingest.py cleans the text of the cars that are kept, because this is slow for millions.
+    table["version"] = texts[0].fillna("").astype(str)
+    for text in texts[1:]:
+        table["version"] += " " + text.fillna("").astype(str)
     table["price_local"] = to_price(column("price")) * source.get("price_unit", 1)
     table["price_usd"] = table["price_local"] / rate(source["currency"], source["price_year"], rates)
     return table[COLUMNS]

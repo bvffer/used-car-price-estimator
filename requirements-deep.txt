@@ -1,0 +1,4 @@
+# Only for training the deep learning model (RealMLP). The app does not need it.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+pytabkit==1.8.0

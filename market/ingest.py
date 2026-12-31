@@ -16,14 +16,19 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from car_price.config import RANDOM_STATE, ROOT
-from market.standardize import shorten_models, standardize
+from car_price.config import MARKET_DIR, MARKET_REPORT_FILE, RANDOM_STATE, ROOT
+from market.standardize import clean_versions, from_version, shorten_models, standardize
 
 log = logging.getLogger("market")
 HERE = Path(__file__).parent
 RAW_DIR = ROOT / "data" / "market"
-OUTPUT_DIR = ROOT / "market_data"
-TARGET_ROWS = 100_000
+OUTPUT_DIR = MARKET_DIR
+PUBLISHED_ROWS = 100_000
+# The models learn from more cars. This file is not in the repo, because it is made again before each training.
+TRAINING_ROWS = 1_000_000
+TRAINING_FILE = ROOT / "data" / "market_training.parquet"
+MOST_KM_IN_A_YEAR = 80_000
+OPTIONAL = ["fuel", "transmission", "engine_cc", "power_hp", "body", "drive", "condition", "damaged"]
 # Two listings with all of these the same are one car, also when they come from different datasets.
 SAME_CAR = ["country", "brand", "model", "year", "kilometers", "price_local"]
 
@@ -48,7 +53,7 @@ def download(source: dict, folder: Path = RAW_DIR) -> Path:
 
 def read_raw(source: dict, folder: Path) -> pd.DataFrame:
     """All files of a source in one table. Only the needed columns are read."""
-    needed = set(source["columns"].values())
+    needed = {*source["columns"].values(), *source.get("version", [])}
     brands = source.get("brand_by_file")
     tables = []
     for file in sorted(folder.rglob(source["files"])):
@@ -71,17 +76,20 @@ def read_raw(source: dict, folder: Path) -> pd.DataFrame:
     return raw
 
 
-def problems(cars: pd.DataFrame) -> pd.Series:
+def problems(cars: pd.DataFrame, lowest_price: float = 300) -> pd.Series:
     """Why a row cannot be used, or None. Only the first problem is given."""
+    years = (cars["price_year"] - cars["year"]).clip(lower=0) + 1
     rules = [
         ("No known brand", cars["brand"].isna()),
         ("No model", cars["model"].isna()),
         ("No price", cars["price_usd"].isna() | (cars["price_usd"] <= 0)),
-        ("Price below $300 or above $500,000", ~cars["price_usd"].between(300, 500_000)),
+        (f"Price below ${lowest_price:,}", cars["price_usd"] < lowest_price),
+        ("Price above $500,000", cars["price_usd"] > 500_000),
         ("No year or a wrong year", ~cars["year"].between(1980, cars["price_year"] + 1)),
         ("No distance", cars["kilometers"].isna()),
         ("New car (under 100 km)", cars["kilometers"] < 100),
         ("Distance above 500,000 km", cars["kilometers"] > 500_000),
+        ("Too far for its age, so the year is wrong", cars["kilometers"] > years * MOST_KM_IN_A_YEAR),
     ]
     return pd.Series(
         np.select([rule for _, rule in rules], [name for name, _ in rules], default=""), index=cars.index
@@ -99,17 +107,22 @@ def equal_share(sizes: pd.Series, total: int) -> int:
     return low
 
 
-def build(sources: list[dict], rates: dict, folder: Path = RAW_DIR, total: int = TARGET_ROWS):
-    """The clean table and a report about every source."""
+def build(
+    sources: list[dict], rates: dict, folder: Path = RAW_DIR, total: int = PUBLISHED_ROWS, more: int = TRAINING_ROWS,
+) -> tuple[pd.DataFrame, dict]:
+    """The clean table and a report about every source.
+
+    The table has the cars for training. The column "published" marks the smaller table that goes in the repo.
+    """
     clean, report = [], []
     for source in sources:
         cars = standardize(read_raw(source, download(source, folder)), source, rates)
-        reasons = problems(cars)
+        reasons = problems(cars, source.get("lowest_price", 300))
         good = cars[reasons.isna()]
         report.append({
             **{key: source[key] for key in ("id", "kaggle", "licence", "country", "price_year")},
             "downloaded": len(cars), "removed": reasons.value_counts().to_dict(),
-            "filled": {name: float(good[name].notna().mean()) for name in ("fuel", "transmission", "engine_cc")},
+            "filled": {name: float(good[name].notna().mean()) for name in OPTIONAL},
         })
         clean.append(good)
         log.info("%-26s %8d rows, %8d usable", source["id"], len(cars), len(good))
@@ -122,15 +135,25 @@ def build(sources: list[dict], rates: dict, folder: Path = RAW_DIR, total: int =
     usable = cars["source"].value_counts()
     cars = cars.drop_duplicates(SAME_CAR)
     unique = cars["source"].value_counts()
-    share = equal_share(unique, total)
+    share, training_share = equal_share(unique, total), equal_share(unique, max(total, more))
     # Shuffle once, then the first rows of each source are a random sample of it.
     cars = cars.sample(frac=1, random_state=RANDOM_STATE)
-    cars = cars[cars.groupby("source").cumcount() < share].sort_values(["source", "brand", "model", "year"])
-    kept = cars["source"].value_counts()
+    place = cars.groupby("source").cumcount()
+    cars["published"] = place < share
+    cars = cars[place < training_share].sort_values(["source", "brand", "model", "year"])
+    found = from_version(cars["version"])
+    for name in found:
+        cars[name] = cars[name].fillna(found[name])
+    cars["version"] = clean_versions(cars["version"], cars["brand"])
+    kept = cars.loc[cars["published"], "source"].value_counts()
     for row in report:
         row["copies"] = int(usable.get(row["id"], 0) - unique.get(row["id"], 0))
         row["usable"], row["kept"] = int(unique.get(row["id"], 0)), int(kept.get(row["id"], 0))
-    return cars.reset_index(drop=True), {"rows": len(cars), "share": share, "sources": report}
+    # From here on every price is in US dollars.
+    cars = cars.drop(columns=["price_local", "currency"])
+    return cars.reset_index(drop=True), {
+        "rows": int(cars["published"].sum()), "training_rows": len(cars), "share": share, "sources": report,
+    }
 
 
 def main() -> None:
@@ -143,8 +166,12 @@ def main() -> None:
     cars, report = build(settings["source"], read_rates(), arguments.raw)
     report["skipped"] = settings["skipped"]
     OUTPUT_DIR.mkdir(exist_ok=True)
-    cars.to_csv(OUTPUT_DIR / "cars.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
-    (OUTPUT_DIR / "report.json").write_text(
+    gzip = {"method": "gzip", "mtime": 0}
+    TRAINING_FILE.parent.mkdir(exist_ok=True)
+    cars.to_parquet(TRAINING_FILE, index=False)
+    cars = cars[cars["published"]].drop(columns="published")
+    cars.to_csv(OUTPUT_DIR / "cars.csv.gz", index=False, compression=gzip)
+    (OUTPUT_DIR / MARKET_REPORT_FILE).write_text(
         json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )
     countries = cars["country"].nunique()

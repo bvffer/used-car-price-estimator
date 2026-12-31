@@ -5,3 +5,4 @@ pandas==3.0.2
 numpy>=2.4.3,<2.5
 joblib>=1.5
 altair>=6
+huggingface_hub>=1.19

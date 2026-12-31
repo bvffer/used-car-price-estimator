@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   actions: write
 
 # Shared with classify.yml, so the two never save results at the same time.
@@ -31,12 +31,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
-          cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: pip install -r requirements-dev.txt
+      - uses: ./.github/actions/setup
       - name: Download the data, compare the models and train the best one
         run: python -m car_price.train
       - name: Draw the charts
@@ -45,20 +40,15 @@ jobs:
         run: python -m pytest tests -q
       - name: Show the results on the run page
         run: cat artifacts/report.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Save the new model
-        run: |
-          git add artifacts charts
-          if git diff --cached --quiet; then
-            echo "Nothing changed"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update the trained model"
-          git pull --rebase -q
-          git push
-      # The categories use the price model, so they are always updated after it. That workflow then updates the website.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: |
+            artifacts
+            charts
+            !charts/1[56]_*
+      # The categories use the price model, so they are always updated after it. That workflow then publishes both.
       - name: Start the classifier training
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run classify.yml
+        run: gh workflow run classify.yml --ref "$GITHUB_REF_NAME" -f run="$GITHUB_RUN_ID"

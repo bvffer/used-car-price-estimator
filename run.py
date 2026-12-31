@@ -1,8 +1,9 @@
 """Runs any part of the project on your own computer:
 
     python run.py app       open the app in your browser
+    python run.py update    get the latest models and results from Hugging Face
     python run.py data      download the 30 datasets and build the clean table
-    python run.py train     compare the price models and the classifiers, then draw the charts (about 20 minutes)
+    python run.py train     train everything: the Indian model, the classifiers and the 13-country model
     python run.py results   write the results page and open it
     python run.py test      check the code style and run the tests
 """
@@ -11,13 +12,16 @@ import subprocess
 import sys
 import webbrowser
 
-from car_price.config import ROOT
+from car_price.config import ARTIFACTS_DIR, METRICS_FILE, ROOT
+
+UPDATE = ["huggingface.sync"]
 
 COMMANDS = {
     "app": [["streamlit", "run", "streamlit_app.py"]],
     "data": [["market.ingest"]],
-    "train": [["car_price.train"], ["car_price.classify"], ["car_price.charts"]],
+    "train": [["car_price.train"], ["car_price.classify"], ["market.ingest"], ["market.train"], ["car_price.charts"]],
     "results": [["car_price.site"]],
+    "update": [UPDATE],
     "test": [["ruff", "check", "."], ["pytest", "tests", "-q"]],
 }
 
@@ -26,7 +30,10 @@ def main() -> int:
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
         return 2
-    for command in COMMANDS[sys.argv[1]]:
+    commands = COMMANDS[sys.argv[1]]
+    if not (ARTIFACTS_DIR / METRICS_FILE).exists() and UPDATE not in commands:
+        commands = [UPDATE, *commands]  # the first time, the results are not here yet
+    for command in commands:
         code = subprocess.run([sys.executable, "-m", *command], cwd=ROOT).returncode
         if code:
             return code

@@ -10,7 +10,18 @@ import shutil
 from html import escape
 from pathlib import Path
 
-from car_price.config import ARTIFACTS_DIR, CHARTS_DIR, CLASSES_FILE, INSIGHTS_FILE, METRICS_FILE, ROOT
+from car_price.config import (
+    ARTIFACTS_DIR,
+    CHARTS_DIR,
+    CLASSES_FILE,
+    HUB_PAGE,
+    INSIGHTS_FILE,
+    MARKET_DIR,
+    MARKET_MODELS_FILE,
+    MARKET_REPORT_FILE,
+    METRICS_FILE,
+    ROOT,
+)
 
 REPO = "https://github.com/bvffer/used-car-price-estimator"
 DATASET = "https://www.kaggle.com/datasets/sukhmanibedi/cars4u"
@@ -75,7 +86,7 @@ def picture(name: str, description: str) -> str:
     return f'<div class="scroll" tabindex="0" role="region" aria-label="{label}">{image}</div>'
 
 
-def market_section(market: dict) -> str:
+def market_section(market: dict, models: dict) -> str:
     """The second dataset: many sources in one table."""
     sources = market["sources"]
     source_table = table(
@@ -86,20 +97,49 @@ def market_section(market: dict) -> str:
     )
     skipped = table(["Dataset", "Why it was left out"], [[r["kaggle"], r["reason"]] for r in market["skipped"]],
                     "Datasets that were left out", 2)
-    return f"""<h2 id="market">One table from {len(sources)} datasets</h2>
-<p>A second pipeline collects used-car listings from Kaggle and gives them the same columns, units, words and currency.
-It is a separate dataset: the model above learned only from the Indian file.</p>
+    test = models["test"]
+    country_table = table(
+        ["Country", "Test cars", "Middle price", "Average error", "Typical error"],
+        [[row["country"], f"{row['cars']:,}", usd(row["middle_price"]), usd(row["mae"]),
+          f"{row['median_error_pct']:.1f}%"] for row in models["countries"]],
+        "Results by country",
+    )
+    india_table = table(
+        ["Trained on", "Average error on Indian cars"],
+        [[row["data"], usd(row["mae"])] for row in models["india"]], "Test of the extra data",
+    )
+    fewer, cars = models["test_fewer_cars"], models["rows"]
+    size_table = table(
+        ["Learned from", "Average error", "Typical error", "Within 20%"],
+        [[f"{size:,} cars", usd(row["mae"]), f"{row['median_error_pct']:.1f}%", f"{row['within_20_pct']:.0f}%"]
+         for size, row in ((cars["compared"], fewer), (cars["train"], test))],
+        "Did more cars help?", 1, 1,
+    )
+    return f"""<h2 id="market">{len(models['countries'])} countries, one model</h2>
+<p>{len(sources)} Kaggle datasets were cleaned and joined in one table, with the same columns, units, words and US
+dollars. Bad rows and copies were removed.</p>
 <dl>
 <div><dt>Rows downloaded</dt><dd>{sum(row['downloaded'] for row in sources):,}</dd></div>
-<div><dt>Clean cars kept</dt><dd>{market['rows']:,}</dd></div>
-<div><dt>Countries</dt><dd>{len({row['country'] for row in sources})}</dd></div>
+<div><dt>Passed every check</dt><dd>{sum(row['usable'] for row in sources):,}</dd></div>
+<div><dt>Used for training</dt><dd>{cars['train']:,}</dd></div>
 </dl>
-<p>Each source gives at most {market['share']:,} random cars, so a large one cannot hide the others.</p>
+<p>The number of cars from each source is limited, so the largest ones cannot hide the smaller countries.</p>
+<h3>The result</h3>
+<p>{len(models['comparison'])} models were compared. <strong>{escape(models['chosen'])}</strong>
+was the best, with a
+typical error of <strong>{test['median_error_pct']:.1f}%</strong> and an average error of
+<strong>{usd(test['mae'])}</strong> on {models['rows']['test']:,} cars it had never seen.</p>
+{size_table}
+{picture("15_market_models", "Average error of every model on the cars of all countries")}
+{picture("16_market_countries", "Typical error in each country")}
+{country_table}
+<h3>Did the extra data help the Indian model?</h3>
+{india_table}
 <details><summary>All {len(sources)} sources</summary>{source_table}</details>
 <details><summary>{len(market['skipped'])} datasets that were checked and left out</summary>{skipped}</details>"""
 
 
-def page(metrics: dict, insights: dict, classes: dict, market: dict) -> str:
+def page(metrics: dict, insights: dict, classes: dict, market: dict, market_models: dict) -> str:
     chosen, models, rows = metrics["chosen"], metrics["comparison"], insights["rows"]
     result, effects = metrics["test"][chosen], insights["like_for_like"]
     methods, best_method = classes["comparison"], classes["comparison"][0]
@@ -148,20 +188,26 @@ def page(metrics: dict, insights: dict, classes: dict, market: dict) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Used car price estimator: results</title>
-<meta name="description" content="{len(models)} models compared on {rows['used']:,} used cars. Results and charts.">
+<meta name="description" content="Used car prices in {len(market_models['countries'])} countries: results and charts.">
 <style>{STYLE}</style>
 </head>
 <body>
 <main>
 <header>
 <h1>What is a used car worth?</h1>
-<p>{len(models)} models learned from {rows['used']:,} used cars listed in India up to 2019. These are the results.</p>
-<nav aria-label="Sections"><a href="#price">Price</a> <a href="#categories">Categories</a>
-<a href="#data">Data</a> <a href="#market">Many sources</a>
+<p>One model learned from {market_models['rows']['train']:,} used cars in
+{len(market_models['countries'])} countries, and a
+smaller one from {rows['used']:,} cars in India.
+These are the results, in US dollars.</p>
+<nav aria-label="Sections"><a href="#market">{len(market_models['countries'])} countries</a> <a href="#price">India</a>
+<a href="#categories">Categories</a> <a href="#data">What moves the price</a>
 <a href="#method">How it was made</a> <a href="{REPO}">Code on GitHub</a></nav>
 </header>
 
-<h2 id="price">Predicting the price</h2>
+{market_section(market, market_models)}
+
+<h2 id="price">The Indian model</h2>
+<p>The app uses this smaller model to price a car.</p>
 <p>The best model is <strong>{escape(chosen)}</strong>. It was tested once on {test_cars} cars it had never seen.</p>
 <dl>
 <div><dt>Average error</dt><dd>{usd(result['mae'])}</dd></div>
@@ -211,9 +257,7 @@ def page(metrics: dict, insights: dict, classes: dict, market: dict) -> str:
 {picture("05_price_by_brand", "Usual price of each brand")}
 {picture("01_price_spread", "How the prices are spread")}
 
-{market_section(market)}
-
-<h2 id="method">How it was made</h2>
+<h2 id="method">How the Indian model was made</h2>
 <ol>
 <li><strong>Data.</strong> <a href="{DATASET}">Cars4U on Kaggle</a>, {rows['downloaded']:,} rows.</li>
 <li><strong>Cleaning.</strong> {rows['without_price']:,} rows without a price were left out. Repeated rows and
@@ -237,7 +281,8 @@ The winner:
 <li>Rare and very expensive cars have few examples, so their estimates are less certain.</li>
 </ul>
 </main>
-<footer><p>The code and the full documentation are <a href="{REPO}">on GitHub</a>.
+<footer><p>The models, data and full documentation are
+<a href="https://huggingface.co/{HUB_PAGE}">on Hugging Face</a>, and the code is <a href="{REPO}">on GitHub</a>.
 You can also <a href="../">price a car in the app</a>.</p></footer>
 </body>
 </html>
@@ -245,13 +290,16 @@ You can also <a href="../">price a car in the app</a>.</p></footer>
 
 
 def write(target: Path = SITE_DIR, source: Path = ARTIFACTS_DIR, charts: Path = CHARTS_DIR) -> Path:
-    market = json.loads((ROOT / "market_data" / "report.json").read_text(encoding="utf-8"))
+    market, market_models = (
+        json.loads((MARKET_DIR / name).read_text(encoding="utf-8"))
+        for name in (MARKET_REPORT_FILE, MARKET_MODELS_FILE)
+    )
     metrics, insights, classes = (
         json.loads((source / name).read_text(encoding="utf-8"))
         for name in (METRICS_FILE, INSIGHTS_FILE, CLASSES_FILE)
     )
     target.mkdir(parents=True, exist_ok=True)
-    (target / "index.html").write_text(page(metrics, insights, classes, market), encoding="utf-8")
+    (target / "index.html").write_text(page(metrics, insights, classes, market, market_models), encoding="utf-8")
     shutil.copytree(charts, target / "charts", dirs_exist_ok=True)
     return target
 

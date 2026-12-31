@@ -53,7 +53,7 @@ def test_asking_price(asking, answer):
     assert Estimate(10_000, 8_000, 12_000).judge(asking) == answer
 
 
-@pytest.mark.parametrize("page", ["estimate", "models", "categories", "data", "about"])
+@pytest.mark.parametrize("page", ["estimate", "models", "categories", "data", "market", "about"])
 def test_pages_open(page):
     app = AppTest.from_file(APP, default_timeout=60).run()
     if page != "estimate":

@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS_DIR = ROOT / "artifacts"
 CHARTS_DIR = ROOT / "charts"
+MARKET_DIR = ROOT / "market_data"
+MARKET_REPORT_FILE = "report.json"
+HUB_PAGE = "bvffer/used-car-price-estimator"  # the same name for the model, the dataset and the app
+MARKET_MODELS_FILE = "models.json"
 MODEL_FILE = "model.joblib"
 LIGHT_MODEL_FILE = "model_light.npz"
 METRICS_FILE = "metrics.json"

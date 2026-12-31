@@ -17,6 +17,9 @@ from car_price.config import (
     FEATURES,
     INSIGHTS_FILE,
     LIGHT_MODEL_FILE,
+    MARKET_DIR,
+    MARKET_MODELS_FILE,
+    MARKET_REPORT_FILE,
     MAX_KILOMETERS,
     METRICS_FILE,
     MODEL_FILE,
@@ -119,6 +122,14 @@ class Estimator:
     @cached_property
     def classes(self) -> dict:
         return self._json(CLASSES_FILE)
+
+    @cached_property
+    def market_data(self) -> dict:
+        return json.loads((MARKET_DIR / MARKET_REPORT_FILE).read_text(encoding="utf-8"))
+
+    @cached_property
+    def market_models(self) -> dict:
+        return json.loads((MARKET_DIR / MARKET_MODELS_FILE).read_text(encoding="utf-8"))
 
     @cached_property
     def catalog(self) -> pd.DataFrame:

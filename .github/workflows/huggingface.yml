@@ -1,0 +1,58 @@
+name: Publish on Hugging Face
+
+# Uploads the models, the table and the app. The training workflows start it when they have new results,
+# and a change to the app starts it too.
+# There is no password or token here: Hugging Face trusts this workflow (Settings > Trusted Publishers on each page).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app_pages/**"
+      - "car_price/**"
+      - "huggingface/**"
+      - "web/index.html"
+      - "streamlit_app.py"
+      - ".streamlit/config.toml"
+      - ".github/workflows/huggingface.yml"
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The training run with the new results (leave empty to update only the app and the pages)
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency: huggingface
+
+env:
+  PAGE: bvffer/used-car-price-estimator
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          packages: -r requirements.txt
+          run: ${{ inputs.run }}
+      - name: Put the files together
+        run: |
+          python -m huggingface.build
+          python -m car_price.site
+          cp -r _site/results web/index.html .streamlit/config.toml _huggingface/space/
+          zip -qr _huggingface/space/app.zip streamlit_app.py app_pages car_price artifacts market_data/*.json
+      - name: Upload the model
+        env:
+          HF_OIDC_RESOURCE: ${{ env.PAGE }}
+        run: hf upload "$PAGE" _huggingface/model . --commit-message "Update from ${GITHUB_SHA::7}"
+      - name: Upload the table
+        env:
+          HF_OIDC_RESOURCE: datasets/${{ env.PAGE }}
+        run: hf upload "$PAGE" _huggingface/dataset . --repo-type dataset --commit-message "Update from ${GITHUB_SHA::7}"
+      - name: Upload the app
+        env:
+          HF_OIDC_RESOURCE: spaces/${{ env.PAGE }}
+        run: hf upload "$PAGE" _huggingface/space . --repo-type space --commit-message "Update from ${GITHUB_SHA::7}"

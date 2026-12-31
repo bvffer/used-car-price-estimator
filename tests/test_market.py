@@ -1,9 +1,10 @@
 """Checks the rules that make many datasets look the same."""
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from market import ingest, standardize
+from market import ingest, model, standardize, train
 
 SETTINGS = ingest.read_settings()
 RATES = ingest.read_rates()
@@ -32,9 +33,9 @@ def test_brands_and_models_are_written_the_same():
     assert brands.tolist()[:5] == ["Mercedes-Benz"] * 3 + ["Volkswagen", "Skoda"]
     assert pd.isna(brands[5])
     models = standardize.to_model(pd.Series(["BMW 316", "316"]), pd.Series(["BMW", "BMW"]))
-    assert models.tolist() == ["316", "316"]
+    assert models.tolist() == ["3 series", "3 series"]
     title = standardize.split_title(pd.Series(["2013 Toyota Etios GD"])).iloc[0]
-    assert title.tolist() == ["Toyota", "etios"]
+    assert title.tolist() == ["Toyota", "etios gd"]
 
 
 def test_long_model_names_become_the_usual_name():
@@ -78,6 +79,7 @@ def test_whole_pipeline(tmp_path):
     cars, report = ingest.build([source], RATES, tmp_path)
     assert len(cars) == 1
     assert cars["kilometers"][0] == round(50_000 * 1.609344)
+    assert not {"price_local", "currency"} & set(cars)  # only US dollars are published
     assert cars["price_usd"][0] == round(9_000 / RATES["GBP"]["2020"])
     result = report["sources"][0]
     assert result["copies"] == 1
@@ -87,3 +89,69 @@ def test_whole_pipeline(tmp_path):
 def test_equal_share():
     assert ingest.equal_share(pd.Series([10, 100, 100]), 110) == 50
     assert ingest.equal_share(pd.Series([10, 20]), 100) == 20
+
+
+def made_up_cars(rows: int = 400) -> pd.DataFrame:
+    random = np.random.default_rng(0)
+    year = random.integers(2005, 2020, rows)
+    country = random.choice(["India", "Egypt"], rows)
+    return pd.DataFrame({
+        "country": country, "brand": "Audi", "model": random.choice(["a3", "a4"], rows), "year": year,
+        "kilometers": random.integers(1_000, 200_000, rows), "fuel": "Petrol", "transmission": None,
+        "engine_cc": 1600.0, "price_year": 2020, "version": "s line", "power_hp": 110.0, "body": None, "drive": None,
+        "condition": None, "damaged": None, "published": random.random(rows) < 0.7,
+        "price_usd": np.exp(8 + (year - 2005) * 0.1 + (country == "Egypt")),
+    })
+
+
+def test_training_on_all_countries():
+    cars = made_up_cars()
+    indian = model.add_features(cars[cars["country"] == "India"])
+    quick = {train.BASELINE: model.CountryMiddle, "Two steps": lambda: model.TwoSteps(model.lightgbm(100, 7))}
+    result, _ = train.run(cars, indian, quick, quick)
+    assert result["chosen"] == "Two steps"
+    assert result["test"]["median_error_pct"] < 15
+    assert {row["country"] for row in result["countries"]} == {"India", "Egypt"}
+    assert len(result["india"]) == 3
+
+
+def test_one_car_gets_one_number():
+    cars = model.add_features(pd.concat([made_up_cars(5), made_up_cars(5)]))
+    assert len(set(model.same_car(cars))) == 5
+
+
+def test_no_locked_car_is_used_for_training():
+    cars = model.add_features(pd.concat([made_up_cars(), made_up_cars()], ignore_index=True))
+    learn, locked = train.split_market(cars)
+    key = ["country", "name", "year", "kilometers"]
+    assert locked["published"].all()
+    assert learn.merge(locked, on=key).empty
+
+
+@pytest.mark.parametrize(("brand", "names", "one_name"), [
+    ("BMW", ["3er", "3 series", "3 serisi", "320i", "seria 3", "3"], "3 series"),
+    ("Mercedes-Benz", ["c200", "c class", "c klasse", "c 180"], "c class"),
+    ("BMW", ["x5"], "x5"), ("Audi", ["a3"], "a3"),
+])
+def test_model_families(brand, names, one_name):
+    assert {standardize.family(brand, name) for name in names} == {one_name}
+
+
+def test_facts_from_the_version_text():
+    found = standardize.from_version(pd.Series(["Golf 1.6 TDI 110 PS DSG 4x4 Kombi", "Clio"]))
+    assert found.iloc[0].to_dict() == {
+        "engine_cc": 1600, "power_hp": 110, "fuel": "Diesel", "transmission": "Automatic", "body": "Wagon",
+        "drive": "All wheels",
+    }
+    assert found.iloc[1].isna().all()
+
+
+def test_the_version_text_cannot_hold_the_price():
+    text = standardize.clean_versions(pd.Series(["Audi A4 2015 S line 12500 EUR"]), pd.Series(["Audi"]))[0]
+    assert text == "a4 s line eur"
+
+
+def test_impossible_distance_for_the_age():
+    car = {"brand": "Audi", "model": "a3", "price_usd": 9_000.0, "price_year": 2016}
+    cars = pd.DataFrame([{**car, "year": 2016, "kilometers": 150_000}, {**car, "year": 2010, "kilometers": 150_000}])
+    assert ingest.problems(cars).notna().tolist() == [True, False]

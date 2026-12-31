@@ -17,6 +17,8 @@ from car_price.config import (
     CHARTS_DIR,
     CLASSES_FILE,
     INSIGHTS_FILE,
+    MARKET_DIR,
+    MARKET_MODELS_FILE,
     METRICS_FILE,
     PREDICTIONS_FILE,
 )
@@ -112,8 +114,7 @@ def model_charts(album: Album, metrics: dict, tests: pd.DataFrame) -> None:
     real = models[models["family"] != "Baseline"]
     figure, axes = album.start(
         f"{chosen} has the lowest error of {len(models)} models",
-        "Average error in cross-validation, shorter is better"
-        f"${models['cv_mae'].max():,.0f}.", 8,
+        "Average error in cross-validation, shorter is better", 8,
     )
     dollars = real["cv_mae"]
     _bars(axes, real["model"], dollars, dollars.map("${:,.0f}".format),
@@ -214,17 +215,38 @@ def category_charts(album: Album, result: dict) -> None:
     album.save(figure, "14_category_mistakes")
 
 
+def market_charts(album: Album, result: dict) -> None:
+    models = pd.DataFrame(result["comparison"])
+    figure, axes = album.start(
+        f"{result['chosen']} is the best model for {len(result['countries'])} countries",
+        "Average error in cross-validation, shorter is better",
+    )
+    _bars(axes, models["model"], models["mae"], models["mae"].map("${:,.0f}".format),
+          [MAIN if name == result["chosen"] else MUTED for name in models["model"]])
+    axes.xaxis.set_major_formatter(DOLLARS)
+    album.save(figure, "15_market_models")
+
+    countries = pd.DataFrame(result["countries"])
+    figure, axes = album.start("Which countries are easiest to price?", "Typical error on the locked test cars", 6)
+    _bars(axes, countries["country"], countries["median_error_pct"],
+          countries["median_error_pct"].map("{:.1f}%".format))
+    axes.xaxis.set_major_formatter(PercentFormatter(decimals=0))
+    album.save(figure, "16_market_countries")
+
+
 def draw(source: Path = ARTIFACTS_DIR, folder: Path = CHARTS_DIR) -> None:
     """Draw every chart from the saved training results."""
     metrics = json.loads((source / METRICS_FILE).read_text(encoding="utf-8"))
     insights = json.loads((source / INSIGHTS_FILE).read_text(encoding="utf-8"))
     tests = pd.read_csv(source / PREDICTIONS_FILE)
+    market = json.loads((MARKET_DIR / MARKET_MODELS_FILE).read_text(encoding="utf-8"))
     classes = json.loads((source / CLASSES_FILE).read_text(encoding="utf-8"))
     with mpl.rc_context(STYLE):
         album = Album(folder)
         data_charts(album, insights)
         model_charts(album, metrics, tests)
         category_charts(album, classes)
+        market_charts(album, market)
 
 
 if __name__ == "__main__":

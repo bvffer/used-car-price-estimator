@@ -1,15 +1,11 @@
-name: Website
+name: Send visitors to Hugging Face
 
+# The old address on GitHub Pages only forwards to the app on Hugging Face.
 on:
   push:
     branches: [main]
     paths:
-      - "app_pages/**"
-      - "car_price/**"
-      - "market_data/report.json"
-      - "web/**"
-      - "streamlit_app.py"
-      - ".streamlit/config.toml"
+      - "web/moved.html"
       - ".github/workflows/website.yml"
   workflow_dispatch:
 
@@ -18,9 +14,7 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: website
-  cancel-in-progress: false
+concurrency: website
 
 jobs:
   publish:
@@ -30,14 +24,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check that the results of both trainings exist
-        run: test -f artifacts/metrics.json && test -f artifacts/classification.json
-      - name: Put the app in one file for the browser
-        run: |
-          mkdir _site
-          python3 -m car_price.site
-          cp web/index.html .streamlit/config.toml _site/
-          zip -r _site/app.zip streamlit_app.py app_pages car_price artifacts
+      - run: |
+          mkdir -p _site/results
+          cp web/moved.html _site/index.html
+          cp web/moved.html _site/results/index.html
+          cp web/moved.html _site/404.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

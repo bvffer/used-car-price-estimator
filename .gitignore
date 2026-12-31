@@ -5,3 +5,9 @@ __pycache__/
 data/
 _site/
 .streamlit/secrets.toml
+models/
+_huggingface/
+# Models, data, results and charts are on Hugging Face. Get them with: python -m huggingface.sync
+artifacts/
+charts/
+market_data/
