@@ -9,6 +9,7 @@ MARKET_DIR = ROOT / "market_data"
 MARKET_REPORT_FILE = "report.json"
 HUB_PAGE = "bvffer/used-car-price-estimator"  # the same name for the model, the dataset and the app
 MARKET_MODELS_FILE = "models.json"
+DEEP_FILE = "deep.json"  # the deep learning test, which runs on a computer with a graphics card
 MODEL_FILE = "model.joblib"
 LIGHT_MODEL_FILE = "model_light.npz"
 METRICS_FILE = "metrics.json"

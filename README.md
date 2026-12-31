@@ -29,7 +29,20 @@ flowchart LR
     F --> G
 ```
 
-All of it runs on GitHub Actions. Each step is explained on the [model page](https://huggingface.co/bvffer/used-car-price-estimator).
+The training runs on GitHub Actions. Only the deep learning test runs on a computer with a graphics card.
+
+## How it was made
+
+1. **Collect.** 30 Kaggle datasets with open licences. `market/sources.toml` says how to read each one, so a new dataset needs an entry and no new code.
+2. **Clean.** Miles become kilometers, all prices become US dollars, and different names for one thing are joined ("3er" and "320i" are both the BMW 3 series). Rows with missing or impossible values are removed, and so are copies.
+3. **Choose the records.** More cars made the model better, but a few large sources would hide the smaller countries. So each source gives a limited number of random cars, about 1 million in total.
+4. **Lock away test cars.** They are used once, at the end. Listings of the same car always stay on one side.
+5. **Compare models.** From a simple baseline to gradient boosting, all with cross-validation on the same cars.
+6. **Train and test.** The best model learns from all training cars and is measured on the locked ones, for each country.
+7. **Test deep learning.** RealMLP, a neural network for tables, gets the same cars as LightGBM on a personal computer.
+8. **Publish.** The models, the data, the results and the app go to Hugging Face.
+
+The results, and every step in detail, are on the [model page](https://huggingface.co/bvffer/used-car-price-estimator).
 
 ## Run it on your computer
 

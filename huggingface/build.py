@@ -18,6 +18,7 @@ from car_price.config import (
     ARTIFACTS_DIR,
     CHARTS_DIR,
     CLASSES_FILE,
+    DEEP_FILE,
     INSIGHTS_FILE,
     MARKET_DIR,
     MARKET_MODELS_FILE,
@@ -25,7 +26,7 @@ from car_price.config import (
     METRICS_FILE,
     ROOT,
 )
-from huggingface.sync import DEEP_FILE, RESULTS_FILE
+from huggingface.sync import RESULTS_FILE
 
 HERE = Path(__file__).parent
 TARGET = ROOT / "_huggingface"

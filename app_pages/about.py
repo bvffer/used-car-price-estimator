@@ -78,6 +78,20 @@ st.dataframe(pd.DataFrame([
 ], columns=["Learned from", "Average error", "Typical error", "Within 20%"]), hide_index=True, width="stretch")
 st.page_link("app_pages/market.py", label="See the results for each country", icon=":material/public:")
 
+if deep := estimator.deep_learning:
+    locked = deep["tests"][-1]
+    st.subheader("Deep learning")
+    st.write(
+        "RealMLP, a neural network for tables, was tested on a personal computer with a graphics card "
+        f"({deep['machine']['Graphics card']}). It learned from the same {locked['learned_from']:,} cars as LightGBM, "
+        f"and both were checked on the same {locked['tested_on']:,} locked cars."
+    )
+    st.dataframe(pd.DataFrame([
+        (name, exact(row["mae"]), f"{row['median_error_pct']:.1f}%", f"{row['within_20_pct']:.0f}%")
+        for name, row in locked["models"].items()
+    ], columns=["Model", "Average error", "Typical error", "Within 20%"]), hide_index=True, width="stretch")
+    st.markdown(f"[Full deep learning report](https://huggingface.co/{HUB_PAGE}/blob/main/deep-learning.md)")
+
 st.header("Part 2: India")
 st.write(
     "This is the model that prices a car in this app. It is small enough to run in a browser, and its file has details "

@@ -14,6 +14,7 @@ from car_price.config import (
     CLASS_PREDICTIONS_FILE,
     CLASSES_FILE,
     DATA_YEAR,
+    DEEP_FILE,
     FEATURES,
     INSIGHTS_FILE,
     LIGHT_MODEL_FILE,
@@ -130,6 +131,12 @@ class Estimator:
     @cached_property
     def market_models(self) -> dict:
         return json.loads((MARKET_DIR / MARKET_MODELS_FILE).read_text(encoding="utf-8"))
+
+    @cached_property
+    def deep_learning(self) -> dict | None:
+        """The deep learning test. It does not run on GitHub, so its results can be missing."""
+        file = MARKET_DIR / DEEP_FILE
+        return json.loads(file.read_text(encoding="utf-8")) if file.exists() else None
 
     @cached_property
     def catalog(self) -> pd.DataFrame:

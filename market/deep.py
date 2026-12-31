@@ -22,14 +22,14 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import GroupKFold
 
-from car_price.config import MARKET_DIR, RANDOM_STATE
+from car_price.config import DEEP_FILE, MARKET_DIR, RANDOM_STATE
 from car_price.evaluate import scores
 from market.ingest import TRAINING_FILE
 from market.model import CATEGORIES, TwoSteps, VersionWords, add_features, lightgbm, same_car
 from market.train import FOLDS, split_market
 
 log = logging.getLogger("market.deep")
-RESULTS = MARKET_DIR / "deep.json"
+RESULTS = MARKET_DIR / DEEP_FILE
 NETWORK, BOOSTING, AVERAGE = "RealMLP", "LightGBM", "Average of both"
 
 
