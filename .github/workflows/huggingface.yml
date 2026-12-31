@@ -33,7 +33,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          packages: -r requirements.txt
           run: ${{ inputs.run }}
       - name: Put the files together
         run: |
