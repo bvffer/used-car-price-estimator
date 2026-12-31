@@ -16,7 +16,7 @@ coverage = estimator.metrics["range"]["test_coverage"]
 
 st.title("What is this used car worth?")
 st.write(
-    f"Get a price range, not just one number, for cars sold in India up to {DATA_YEAR}. "
+    f"Get a price range, not just one number, for cars listed in India up to {DATA_YEAR}. "
     f"It learned from {estimator.insights['rows']['used']:,} real listings."
 )
 
@@ -124,7 +124,7 @@ curve = pd.DataFrame({
 tooltip = [alt.Tooltip(what), alt.Tooltip("Price", format="$,.0f", title="Price (USD)")]
 price_axis = alt.Axis(format="$,.0f", title="Price (USD)")
 if what in ("Year", "Kilometers"):
-    axis = alt.Axis(format="d" if what == "Year" else ",", title=what, tickMinStep=1)
+    axis = alt.Axis(format="d" if what == "Year" else ",.0f", title=what, tickMinStep=1)
     base = alt.Chart(curve).encode(
         x=alt.X(what, type="quantitative", scale=alt.Scale(zero=False), axis=axis),
         y=alt.Y("Price", axis=price_axis, scale=alt.Scale(zero=True)),
@@ -133,7 +133,7 @@ if what in ("Year", "Kilometers"):
     line = base.mark_line(color=colors()["main"], strokeWidth=2, point={"size": 60, "color": colors()["main"]})
     here = car.year if what == "Year" else car.kilometers
     mine = base.transform_filter(alt.datum[what] == here).mark_point(
-        color=colors()["second"], size=180, filled=True
+        color=colors()["second"], size=180, filled=True, opacity=1
     )
     show_chart(line + mine)
     st.caption("The orange dot is your car.")

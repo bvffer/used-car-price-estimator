@@ -169,7 +169,7 @@ def run(data_file: Path, folder: Path = ARTIFACTS_DIR, candidates: list[Candidat
     log.info("Chosen: %s %s", candidate.name, settings)
 
     feature_test = test_features(candidate, settings, X, y)
-    low, high = evaluate.price_range(y, evaluate.out_of_fold(build, X, y), RANGE_COVERAGE)
+    ranges = evaluate.price_ranges(y, evaluate.out_of_fold(build, X, y), RANGE_COVERAGE)
 
     # The test cars are used only from here on, after every choice has been made.
     test_scores, predictions = {}, pd.DataFrame({
@@ -194,10 +194,10 @@ def run(data_file: Path, folder: Path = ARTIFACTS_DIR, candidates: list[Candidat
         "feature_test": feature_test,
         "test": test_scores,
         "range": {
-            "low": low, "high": high, "target_coverage": RANGE_COVERAGE,
-            "test_coverage": float(evaluate.inside(y_test, chosen_test, low, high).mean()),
+            "levels": ranges, "target_coverage": RANGE_COVERAGE,
+            "test_coverage": float(evaluate.inside(y_test, chosen_test, ranges).mean()),
         },
-        "by_price": evaluate.by_price(y_test, chosen_test, low, high),
+        "by_price": evaluate.by_price(y_test, chosen_test, ranges),
         "importance": evaluate.importance(fitted, X_test, y_test),
         "learning_curve": evaluate.learning_curve(build, X, y),
     }

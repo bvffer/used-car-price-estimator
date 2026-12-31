@@ -19,6 +19,7 @@ from car_price.config import (
     MODEL_FILE,
     PREDICTIONS_FILE,
 )
+from car_price.evaluate import limits
 
 # Below this many similar cars the app tells the user to be careful.
 FEW_CARS = 10
@@ -86,8 +87,8 @@ class Estimator:
     def estimate(self, *cars: Car) -> list[Estimate]:
         """Price one or more cars."""
         prices = self.model.predict(to_features(list(cars)))
-        low, high = self.metrics["range"]["low"], self.metrics["range"]["high"]
-        return [Estimate(float(price), float(price * low), float(price * high)) for price in prices]
+        levels = self.metrics["range"]["levels"]
+        return [Estimate(float(price), *limits(float(price), levels)) for price in prices]
 
     def similar(self, car: Car) -> pd.DataFrame:
         """The catalog rows with the same model, fuel and gearbox, for any trim."""

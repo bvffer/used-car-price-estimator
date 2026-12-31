@@ -23,6 +23,11 @@ def money(dollars: float) -> str:
     return f"${round(dollars, -2 if dollars >= 1000 else -1):,.0f}"
 
 
+def exact(dollars: float) -> str:
+    """Not rounded to hundreds, for comparing models that are close to each other."""
+    return f"${dollars:,.0f}"
+
+
 def money_md(dollars: float) -> str:
     """The same for Markdown text, where two plain dollar signs would start a formula."""
     return money(dollars).replace("$", r"\$")

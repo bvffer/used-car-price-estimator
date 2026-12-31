@@ -37,7 +37,9 @@ st.write(
 
 st.subheader("Newer cars cost more, but the gap between cars grows too")
 by_year = pd.DataFrame(insights["by_year"])
-base = alt.Chart(by_year).encode(x=alt.X("group:Q", title="Year the car was made", axis=alt.Axis(format="d")))
+base = alt.Chart(by_year).encode(
+    x=alt.X("group:Q", title="Year the car was made", axis=alt.Axis(format="d"), scale=alt.Scale(nice=False))
+)
 area = base.mark_area(color=colors()["main"], opacity=0.2).encode(
     y=alt.Y("low", title="Price (USD)", axis=alt.Axis(format="$,.0f")), y2="high"
 )

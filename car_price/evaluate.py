@@ -60,16 +60,31 @@ def out_of_fold(build: Callable, X: pd.DataFrame, y: pd.Series) -> np.ndarray:
     return predicted
 
 
-def price_range(actual: pd.Series, predicted: np.ndarray, coverage: float) -> tuple[float, float]:
-    """How far real prices usually are from the prediction, as two multipliers."""
-    ratio = np.asarray(actual) / predicted
-    low, high = np.quantile(ratio, [(1 - coverage) / 2, (1 + coverage) / 2])
-    return float(low), float(high)
+def price_ranges(actual: pd.Series, predicted: np.ndarray, coverage: float) -> list[dict]:
+    """How far real prices usually are from the prediction, as two multipliers.
 
-
-def inside(actual: pd.Series, predicted: np.ndarray, low: float, high: float) -> np.ndarray:
+    Each price level gets its own pair, because cheap cars are harder to price than middle ones.
+    """
     actual = np.asarray(actual)
-    return (actual >= predicted * low) & (actual <= predicted * high)
+    rows = []
+    for start, end in zip(PRICE_EDGES[:-1], PRICE_EDGES[1:], strict=True):
+        band = (predicted >= start) & (predicted < end)
+        # A level with very few cars uses all of them instead.
+        ratio = actual[band] / predicted[band] if band.sum() >= 50 else actual / predicted
+        low, high = np.quantile(ratio, [(1 - coverage) / 2, (1 + coverage) / 2])
+        rows.append({"up_to": end if np.isfinite(end) else None, "low": float(low), "high": float(high)})
+    return rows
+
+
+def limits(predicted: float, ranges: list[dict]) -> tuple[float, float]:
+    """The lowest and highest usual price for one prediction."""
+    row = next(row for row in ranges if row["up_to"] is None or predicted < row["up_to"])
+    return predicted * row["low"], predicted * row["high"]
+
+
+def inside(actual: pd.Series, predicted: np.ndarray, ranges: list[dict]) -> np.ndarray:
+    pairs = [limits(price, ranges) for price in predicted]
+    return np.array([low <= price <= high for price, (low, high) in zip(actual, pairs, strict=True)])
 
 
 def importance(model, X: pd.DataFrame, y: pd.Series, repeats: int = 5) -> list[dict]:
@@ -89,10 +104,10 @@ def importance(model, X: pd.DataFrame, y: pd.Series, repeats: int = 5) -> list[d
     return sorted(rows, key=lambda row: -row["extra_error"])
 
 
-def by_price(actual: pd.Series, predicted: np.ndarray, low: float, high: float) -> list[dict]:
+def by_price(actual: pd.Series, predicted: np.ndarray, ranges: list[dict]) -> list[dict]:
     """Errors for cheap, middle and expensive cars."""
     actual = np.asarray(actual)
-    covered = inside(actual, predicted, low, high)
+    covered = inside(actual, predicted, ranges)
     rows = []
     for start, end in zip(PRICE_EDGES[:-1], PRICE_EDGES[1:], strict=True):
         band = (actual >= start) & (actual < end)
