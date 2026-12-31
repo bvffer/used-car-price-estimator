@@ -24,7 +24,8 @@ Average of the {{DROUNDS}} cross-validation rounds:
   other cars. Listings of the same car always stay on one side.
 - **The same first step.** A simple model reads the words of the version, such as "1.6 TDI", and gives a first price.
   LightGBM and RealMLP both start from it.
-- **No tuning.** RealMLP used its standard settings.
+- **RealMLP was not tuned.** It used its standard settings, while the settings of LightGBM were chosen in earlier
+  tests. Tuning could make RealMLP better, but each try takes much longer.
 - **Fewer cars than the final model.** The final model of the project learns from many more cars, so its result is not
   comparable with this page.
 

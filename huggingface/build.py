@@ -151,8 +151,8 @@ def deep_facts(result: dict) -> dict[str, object]:
     return {
         "GITHUB": GITHUB, "DROUNDS": len(rounds), "DTEST": deep_table([locked]), "DCV": deep_table(rounds),
         "DLOCKED": f"{locked['tested_on']:,}", "DTRAIN": f"{locked['learned_from']:,}",
-        "DRESULT": f"**{best}** had the smallest average error on the locked cars: {usd(errors[best])}. "
-                   f"RealMLP alone had {usd(errors['RealMLP'])} and LightGBM alone {usd(errors['LightGBM'])}.",
+        "DRESULT": f"**{best}** had the smallest average error on the locked cars: {usd(errors[best])}. The others: "
+                   + ", ".join(f"{model} {usd(error)}" for model, error in errors.items() if model != best) + ".",
         "DMACHINE": markdown_table(["Part", "Used"], [[part, name] for part, name in result["machine"].items()]),
         "DTOGETHER": result["together"], "DMINUTES": f"{result['seconds'] / 60:.0f}",
     }
