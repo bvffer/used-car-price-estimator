@@ -6,6 +6,7 @@ Every number comes from artifacts/ and every picture from charts/, so the page a
 """
 
 import json
+import re
 import shutil
 from html import escape
 from pathlib import Path
@@ -27,6 +28,27 @@ from car_price.config import (
 REPO = "https://github.com/bvffer/used-car-price-estimator"
 DATASET = "https://www.kaggle.com/datasets/sukhmanibedi/cars4u"
 SITE_DIR = ROOT / "_site" / "results"
+
+
+# The chosen theme is set before the page is drawn, so it does not flash. web/index.html has the same two parts.
+THEME_FIRST = (
+    '<script>try { const t = localStorage.getItem("theme"); '
+    'if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>'
+)
+THEME_BUTTON = (
+    '<button id="theme" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>'
+)
+
+
+def outside_links(html: str) -> str:
+    """Open other websites in a new tab. Inside the frame of Hugging Face they cannot open at all."""
+    return re.sub(
+        r'<a href="(https://[^"]+)">(.*?)</a>',
+        r'<a href="\1" target="_blank" rel="noopener">\2<span class="unseen"> (new tab)</span></a>',
+        html,
+        flags=re.DOTALL,
+    )
 
 
 def usd(value: float) -> str:
@@ -209,13 +231,15 @@ def page(
 <meta name="description" content="Used car prices in {countries} countries: results and charts.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
+{THEME_FIRST}
 </head>
 <body>
 <a class="skip" href="#main">Skip to the results</a>
-<div class="bar">
+<div class="bar" role="banner">
 <strong>Used car prices</strong>
 <nav aria-label="Main"><a href="../">Estimate</a> <a href="./" aria-current="page">Results</a>
 <a href="https://huggingface.co/{HUB_PAGE}">Model</a> <a href="{REPO}">Code</a></nav>
+{THEME_BUTTON}
 </div>
 <main id="main">
 <header>
@@ -308,6 +332,7 @@ The winner:
 <footer><p>The models, data and full documentation are
 <a href="https://huggingface.co/{HUB_PAGE}">on Hugging Face</a>, and the code is <a href="{REPO}">on GitHub</a>.
 You can also <a href="../">price a car in the app</a>.</p></footer>
+<script type="module" src="../theme.js"></script>
 </body>
 </html>
 """
@@ -324,7 +349,8 @@ def write(target: Path = SITE_DIR, source: Path = ARTIFACTS_DIR, charts: Path = 
         for name in (METRICS_FILE, INSIGHTS_FILE, CLASSES_FILE)
     )
     target.mkdir(parents=True, exist_ok=True)
-    (target / "index.html").write_text(page(metrics, insights, classes, market, market_models, deep), encoding="utf-8")
+    html = outside_links(page(metrics, insights, classes, market, market_models, deep))
+    (target / "index.html").write_text(html, encoding="utf-8", newline="\n")
     shutil.copytree(charts, target / "charts", dirs_exist_ok=True)
     return target
 

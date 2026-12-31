@@ -16,6 +16,25 @@ const money = (dollars) => {
   return `$${(Math.round(dollars / step) * step).toLocaleString("en-US")}`;
 };
 
+let shown = 0;
+let frame = 0;
+let speaking = 0;
+
+/** Count from the old price to the new one, so a change is easy to notice. */
+function countTo(price) {
+  cancelAnimationFrame(frame);
+  const from = shown;
+  const begin = performance.now();
+  const still = !from || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const step = (now) => {
+    const part = still ? 1 : Math.min(1, Math.max(0, (now - begin) / 450));
+    shown = from + (price - from) * (1 - (1 - part) ** 3);
+    find("price").textContent = money(shown);
+    if (part < 1) frame = requestAnimationFrame(step);
+  };
+  step(begin);
+}
+
 /** The results of the tests, from the last training. */
 function proof({ proof: { india, market } }) {
   const count = (number) => number.toLocaleString("en-US");
@@ -84,10 +103,14 @@ function start(model) {
     for (const name of SPECS) car[name] = field[name].value === "" ? null : Number(field[name].value);
     const result = estimate(model, car);
     find("car").textContent = `${car.year} ${car.model} ${car.trim}`.trim();
-    find("price").textContent = money(result.price);
+    countTo(result.price);
     find("group").textContent = `Usual range ${money(result.low)} to ${money(result.high)}. ${GROUPS[result.category]}`;
     scale(result, Number(field.asking.value));
     find("verdict").textContent = verdict(Number(field.asking.value), result);
+    clearTimeout(speaking);
+    speaking = setTimeout(() => { // screen readers hear the result once, not every step of the counting
+      find("say").textContent = `${money(result.price)}. ${find("group").textContent} ${find("verdict").textContent}`;
+    }, 600);
     find("notes").replaceChildren(...warnings(versions, car.year).map((text) => {
       const note = document.createElement("p");
       note.className = "note";
@@ -140,22 +163,34 @@ function start(model) {
     }
     const prices = values.map((value) => estimate(model, { ...car, [what]: value }).price);
     const highest = Math.max(...prices);
-    find("changes").replaceChildren(...values.map((value, i) => {
-      const row = document.createElement("tr");
-      if (value === car[what]) row.className = "best";
-      const name = document.createElement("th");
-      name.scope = "row";
-      name.className = "text";
-      name.textContent = what === "kilometers" ? `${value.toLocaleString("en-US")} km` : value;
-      const cell = document.createElement("td");
-      const column = document.createElement("div");
-      column.className = "column";
-      column.style.setProperty("--share", prices[i] / highest);
-      column.append(document.createElement("i"), money(prices[i]) + (value === car[what] ? ", your car" : ""));
-      cell.append(column);
-      row.append(name, cell);
-      return row;
-    }));
+    // Rows that stay only change their length. A new set of rows grows from zero.
+    const table = find("changes");
+    const same = table.dataset.what === what && table.rows.length === values.length;
+    if (!same) table.replaceChildren(...values.map((_, i) => newRow(i)));
+    table.classList.toggle("new", !same);
+    table.dataset.what = what;
+    values.forEach((value, i) => {
+      const row = table.rows[i];
+      const mine = value === car[what];
+      row.className = mine ? "best" : "";
+      row.cells[0].textContent = what === "kilometers" ? `${value.toLocaleString("en-US")} km` : value;
+      row.querySelector(".column").style.setProperty("--share", prices[i] / highest);
+      row.querySelector("span").textContent = money(prices[i]) + (mine ? ", your car" : "");
+    });
+  }
+
+  function newRow(place) {
+    const row = document.createElement("tr");
+    const name = document.createElement("th");
+    name.scope = "row";
+    const cell = document.createElement("td");
+    const column = document.createElement("div");
+    column.className = "column";
+    column.style.setProperty("--row", place);
+    column.append(document.createElement("i"), document.createElement("span"));
+    cell.append(column);
+    row.append(name, cell);
+    return row;
   }
 
   fill(field.brand, [...new Set(catalog.map((row) => row.brand))].sort().map((name) => [name, name]), "Hyundai");

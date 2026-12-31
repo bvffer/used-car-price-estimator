@@ -1,6 +1,7 @@
 """The winner on the website must give the same prices as the Python model."""
 
 import json
+import re
 import shutil
 import subprocess
 from dataclasses import asdict
@@ -59,5 +60,12 @@ def test_same_prices_as_python(folder):
 
 def test_the_website_is_small_and_has_only_the_winner(folder):
     files = {path.name for path in folder.iterdir() if path.is_file()} - {"cars.json", "run.mjs", "package.json"}
-    assert files == {"index.html", "style.css", "price.js", "app.js", "icon.svg", "model.json"}
+    assert files == {"index.html", "style.css", "theme.js", "price.js", "app.js", "icon.svg", "model.json"}
     assert (folder / "model.json").stat().st_size < 1_500_000
+
+
+def test_other_websites_open_in_a_new_tab(folder):
+    """The frame of Hugging Face refuses to show other websites, so a normal link would do nothing."""
+    for page in ("index.html", "results/index.html"):
+        links = re.findall(r'<a [^>]*href="https://[^>]*>', (folder / page).read_text(encoding="utf-8"))
+        assert links and all('target="_blank"' in link for link in links)

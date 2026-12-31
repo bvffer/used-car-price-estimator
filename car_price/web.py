@@ -24,7 +24,7 @@ from car_price.light import LightModel
 from car_price.predict import Estimator
 
 WEB_DIR = ROOT / "web"
-FILES = ("index.html", "style.css", "app.js", "price.js", "icon.svg")
+FILES = ("style.css", "theme.js", "app.js", "price.js", "icon.svg")
 
 
 def short(value: float) -> float:
@@ -77,6 +77,8 @@ def write(target: Path = ROOT / "_site") -> Path:
     (target / "model.json").write_text(text, encoding="utf-8")
     for name in FILES:
         shutil.copyfile(WEB_DIR / name, target / name)
+    page = site.outside_links((WEB_DIR / "index.html").read_text(encoding="utf-8"))
+    (target / "index.html").write_text(page, encoding="utf-8", newline="\n")
     shutil.copytree(WEB_DIR / "fonts", target / "fonts", dirs_exist_ok=True)
     site.write(target / "results")
     return target

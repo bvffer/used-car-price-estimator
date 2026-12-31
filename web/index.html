@@ -9,14 +9,16 @@
 <link rel="preload" href="fonts/roboto-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="price.js">
 <link rel="stylesheet" href="style.css">
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the estimate</a>
-<div class="bar">
+<div class="bar" role="banner">
 <strong>Used car prices</strong>
 <nav aria-label="Main"><a href="./" aria-current="page">Estimate</a> <a href="results/">Results</a>
 <a href="https://huggingface.co/bvffer/used-car-price-estimator">Model</a>
 <a href="https://github.com/bvffer/used-car-price-estimator">Code</a></nav>
+<button id="theme" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
 </div>
 <main id="main">
 <header>
@@ -47,7 +49,8 @@ and all prices are in US dollars.</p>
 </form>
 <section id="answer" aria-labelledby="car">
 <h2 id="car"></h2>
-<div aria-live="polite" aria-atomic="true">
+<p class="unseen" id="say" aria-live="polite"></p>
+<div>
 <p id="price"></p>
 <p id="group"></p>
 <div class="scale">
@@ -80,6 +83,7 @@ extras, and prices have changed since 2019.</p>
 </div>
 </main>
 <footer><p>Only the winning model runs here, inside your browser. Nothing you enter is sent anywhere.</p></footer>
+<script type="module" src="theme.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
