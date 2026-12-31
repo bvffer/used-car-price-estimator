@@ -8,11 +8,15 @@ RealMLP, a neural network for tables, gets the same cars, the same split and the
 The results go to market_data/deep.json. The report on Hugging Face is made from them.
 """
 
+import argparse
 import json
 import logging
+import os
 import platform
 import time
 import warnings
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from multiprocessing import get_context
 
 import numpy as np
 import pandas as pd
@@ -67,11 +71,11 @@ def machine() -> dict[str, str]:
             "Python": platform.python_version(), "PyTorch": torch.__version__}
 
 
-def test_once(train: pd.DataFrame, check: pd.DataFrame, name: str) -> dict:
+def test_once(train: pd.DataFrame, check: pd.DataFrame, name: str, threads: int) -> dict:
     """Train both models on the same cars and measure them, and their average, on the same other cars."""
     target, prices = np.log(train["price_usd"]), check["price_usd"]
     start = time.perf_counter()
-    boosting = TwoSteps(lightgbm()).fit(train, target, keep_estimates=True)
+    boosting = TwoSteps(lightgbm().set_params(n_jobs=threads)).fit(train, target, keep_estimates=True)
     middle = time.perf_counter()
     network = RealMLP().fit(train, target, boosting.first)
     seconds = {BOOSTING: middle - start, NETWORK: time.perf_counter() - middle}
@@ -85,17 +89,43 @@ def test_once(train: pd.DataFrame, check: pd.DataFrame, name: str) -> dict:
     return {"name": name, "learned_from": len(train), "tested_on": len(check), "models": result}
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    warnings.filterwarnings("ignore")
-    train, locked = split_market(add_features(pd.read_parquet(TRAINING_FILE)))
-    train = train[train["published"]]
-    result = {"machine": machine(), "tests": []}
+def parts() -> dict[str, tuple[pd.DataFrame, pd.DataFrame]]:
+    """The cars to learn from and to check, for each test. Only the published cars are read, to save memory."""
+    cars = pd.read_parquet(TRAINING_FILE, filters=[("published", "==", True)])
+    train, locked = split_market(add_features(cars))
     folds = GroupKFold(FOLDS).split(train, groups=same_car(train))
-    parts = [(f"Round {place}", train.iloc[a], train.iloc[b]) for place, (a, b) in enumerate(folds, 1)]
-    for name, learn, check in [*parts, ("Locked cars", train, locked)]:
-        result["tests"].append(test_once(learn, check, name))
-        RESULTS.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")
+    rounds = {f"Round {place}": (train.iloc[a], train.iloc[b]) for place, (a, b) in enumerate(folds, 1)}
+    return rounds | {"Locked cars": (train, locked)}
+
+
+def run_part(name: str, threads: int) -> dict:
+    """One test, in its own process."""
+    import torch
+
+    logging.basicConfig(level=logging.INFO, format="%(message)s", force=True)
+    log.setLevel(logging.INFO)
+    warnings.filterwarnings("ignore")
+    torch.set_num_threads(threads)
+    return test_once(*parts()[name], name, threads)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--together", type=int, default=4, help="how many tests run at the same time")
+    together = parser.parse_args().together
+    names = [*(f"Round {place}" for place in range(1, FOLDS + 1)), "Locked cars"]
+    threads = max(1, (os.cpu_count() or 1) // together)
+    start, tests = time.perf_counter(), {}
+    # The network learns in small batches, so one training leaves the graphics card mostly idle.
+    with ProcessPoolExecutor(together, mp_context=get_context("spawn")) as pool:
+        jobs = {pool.submit(run_part, name, threads): name for name in names}
+        for job in as_completed(jobs):
+            tests[jobs[job]] = job.result()
+    result = {
+        "machine": machine(), "together": together, "seconds": time.perf_counter() - start,
+        "tests": [tests[name] for name in names],
+    }
+    RESULTS.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

@@ -22,3 +22,20 @@ def test_every_page_is_filled_in(tmp_path):
         assert text.startswith("---\n")
     assert (tmp_path / "model" / "results.json").exists()
     assert (tmp_path / "dataset" / "cars.csv.gz").exists()
+
+
+def test_deep_learning_report():
+    row = {"mae": 3000.0, "median_error_pct": 9.0, "within_20_pct": 75.0, "seconds": 60.0}
+    models = {"LightGBM": row, "RealMLP": row | {"mae": 3200.0}, "Average of both": row | {"mae": 2900.0}}
+    tests = [{"name": name, "learned_from": 100, "tested_on": 50, "models": models} for name in ("Round 1", "Locked")]
+    values = build.deep_facts({"machine": {"Graphics card": "GPU"}, "together": 4, "seconds": 600, "tests": tests})
+    assert values["DRESULT"].startswith("**Average of both**") and "$2,900" in values["DRESULT"]
+    assert values["DROUNDS"] == 1 and "$3,200" in values["DTEST"]
+
+
+def test_the_report_page_knows_every_name(tmp_path):
+    row = {"mae": 1.0, "median_error_pct": 1.0, "within_20_pct": 1.0, "seconds": 1.0}
+    test = {"learned_from": 1, "tested_on": 1, "models": {"LightGBM": row, "RealMLP": row}}
+    values = build.deep_facts({"machine": {}, "together": 1, "seconds": 1, "tests": [test, test]})
+    build.write_page("deep-learning", tmp_path, values, "deep-learning.md")
+    assert "{{" not in (tmp_path / "deep-learning.md").read_text(encoding="utf-8")

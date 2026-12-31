@@ -25,7 +25,7 @@ from car_price.config import (
     METRICS_FILE,
     ROOT,
 )
-from huggingface.sync import RESULTS_FILE
+from huggingface.sync import DEEP_FILE, RESULTS_FILE
 
 HERE = Path(__file__).parent
 TARGET = ROOT / "_huggingface"
@@ -131,11 +131,37 @@ def category_facts() -> dict[str, object]:
     }
 
 
+def deep_table(results: list[dict]) -> str:
+    """The average of one or more tests, for each model."""
+    def mean(model: str, name: str) -> float:
+        return sum(row["models"][model][name] for row in results) / len(results)
+
+    return markdown_table(["Model", "Average error", "Typical error", "Within 20%", "Training time"], [
+        [model, usd(mean(model, "mae")), percent(mean(model, "median_error_pct")),
+         f"{mean(model, 'within_20_pct'):.0f}%", f"{mean(model, 'seconds') / 60:.1f} min"]
+        for model in results[0]["models"]
+    ])
+
+
+def deep_facts(result: dict) -> dict[str, object]:
+    *rounds, locked = result["tests"]
+    errors = {model: row["mae"] for model, row in locked["models"].items()}
+    best = min(errors, key=errors.get)
+    return {
+        "GITHUB": GITHUB, "DROUNDS": len(rounds), "DTEST": deep_table([locked]), "DCV": deep_table(rounds),
+        "DLOCKED": f"{locked['tested_on']:,}", "DTRAIN": f"{locked['learned_from']:,}",
+        "DRESULT": f"**{best}** had the smallest average error on the locked cars: {usd(errors[best])}. "
+                   f"RealMLP alone had {usd(errors['RealMLP'])} and LightGBM alone {usd(errors['LightGBM'])}.",
+        "DMACHINE": markdown_table(["Part", "Used"], [[part, name] for part, name in result["machine"].items()]),
+        "DTOGETHER": result["together"], "DMINUTES": f"{result['seconds'] / 60:.0f}",
+    }
+
+
 def facts() -> dict[str, object]:
     return {"GITHUB": GITHUB, **market_facts(), **indian_facts(), **category_facts()}
 
 
-def write_page(name: str, folder: Path, values: dict[str, object]) -> None:
+def write_page(name: str, folder: Path, values: dict[str, object], file: str = "README.md") -> None:
     text = (HERE / f"{name}.md").read_text(encoding="utf-8")
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", str(value))
@@ -143,7 +169,7 @@ def write_page(name: str, folder: Path, values: dict[str, object]) -> None:
     if unknown := re.findall(r"\{\{[A-Z0-9]+\}\}", text):
         raise ValueError(f"{name}.md has names that build.py does not know: {sorted(set(unknown))}")
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "README.md").write_text(text, encoding="utf-8", newline="\n")
+    (folder / file).write_text(text, encoding="utf-8", newline="\n")
 
 
 def build(target: Path = TARGET) -> Path:
@@ -151,6 +177,9 @@ def build(target: Path = TARGET) -> Path:
     for name in ("model", "dataset", "space"):
         write_page(name, target / name, values)
     shutil.copy(MARKET_DIR / MARKET_MODELS_FILE, target / "model" / RESULTS_FILE)
+    if (MARKET_DIR / DEEP_FILE).exists():  # this test does not run on GitHub
+        write_page("deep-learning", target / "model", deep_facts(read(MARKET_DIR / DEEP_FILE)), "deep-learning.md")
+        shutil.copy(MARKET_DIR / DEEP_FILE, target / "model" / DEEP_FILE)
     shutil.copytree(ARTIFACTS_DIR, target / "model" / "india", dirs_exist_ok=True)
     shutil.copytree(CHARTS_DIR, target / "model" / "charts", dirs_exist_ok=True)
     if MARKET_MODEL.exists():  # only after a training. Otherwise the model on Hugging Face stays.
