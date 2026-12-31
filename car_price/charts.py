@@ -131,7 +131,7 @@ def model_charts(album: Album, metrics: dict, tests: pd.DataFrame) -> None:
     axes.invert_yaxis()
     axes.set_xlim(left=0)
     axes.xaxis.set_major_formatter(DOLLARS)
-    axes.legend(frameon=False, loc="lower right")
+    axes.legend(frameon=False, loc="upper right")
     album.save(figure, "07_known_and_new_cars")
 
     result = metrics["test"][chosen]
@@ -150,7 +150,8 @@ def model_charts(album: Album, metrics: dict, tests: pd.DataFrame) -> None:
 
     error = (tests[chosen] / tests["actual"] - 1) * 100
     figure, axes = album.start(
-        "How far off is it?", f"Error of {chosen} on each test car. Below zero = guessed too low."
+        "How far off is it?",
+        f"Error of {chosen} on each test car. Below zero = guessed too low. Larger errors are counted at ±60%."
     )
     axes.hist(error.clip(-60, 60), bins=np.arange(-60, 61, 5), color=MAIN, edgecolor="white", linewidth=1.5)
     axes.axvline(0, color=SECOND, linewidth=2)

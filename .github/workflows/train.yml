@@ -52,6 +52,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update the trained model"
+          git pull --rebase -q
           git push
           # A push made by a workflow does not start other workflows, so start the website update here.
           gh workflow run website.yml

@@ -5,9 +5,10 @@ from dataclasses import replace
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from car_price.config import DATA_YEAR
+from car_price.config import DATA_YEAR, ROOT
 from car_price.predict import Car, Estimate, Estimator
 
+APP = str(ROOT / "streamlit_app.py")
 CRETA = Car("Hyundai", "Hyundai Creta", "Diesel", "Manual", 2016, 50_000, "First", "Mumbai", "1.6 CRDi SX",
             1582, 126.2, 5, 19.67)
 
@@ -47,7 +48,7 @@ def test_asking_price(asking, answer):
 
 @pytest.mark.parametrize("page", ["estimate", "models", "data"])
 def test_pages_open(page):
-    app = AppTest.from_file("streamlit_app.py", default_timeout=60).run()
+    app = AppTest.from_file(APP, default_timeout=60).run()
     if page != "estimate":
         app.switch_page(f"app_pages/{page}.py").run()
     assert not app.exception
@@ -55,7 +56,7 @@ def test_pages_open(page):
 
 
 def test_choosing_another_car_changes_the_price():
-    app = AppTest.from_file("streamlit_app.py", default_timeout=60).run()
+    app = AppTest.from_file(APP, default_timeout=60).run()
     before = app.metric[0].value
     app.selectbox[0].select("BMW").run()
     assert not app.exception
