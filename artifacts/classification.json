@@ -1,0 +1,270 @@
+{
+ "categories": [
+  "Budget",
+  "Mid-range",
+  "Premium",
+  "Luxury"
+ ],
+ "edges": [
+  3744.3,
+  5990.88,
+  10430.55
+ ],
+ "chosen": "Category of the predicted price",
+ "comparison": [
+  {
+   "model": "Category of the predicted price",
+   "family": "Price model",
+   "cv_accuracy": 0.8732,
+   "cv_f1": 0.8727,
+   "cv_one_off": 0.9979,
+   "cv_accuracy_std": 0.0079,
+   "test_accuracy": 0.8828,
+   "test_f1": 0.879,
+   "test_one_off": 0.9983
+  },
+  {
+   "model": "Histogram boosting",
+   "family": "Boosting",
+   "cv_accuracy": 0.8464,
+   "cv_f1": 0.8447,
+   "cv_one_off": 0.9966,
+   "cv_accuracy_std": 0.014,
+   "test_accuracy": 0.8653,
+   "test_f1": 0.8597,
+   "test_one_off": 0.995
+  },
+  {
+   "model": "Neural network",
+   "family": "Neural network",
+   "cv_accuracy": 0.8458,
+   "cv_f1": 0.8446,
+   "cv_one_off": 0.9964,
+   "cv_accuracy_std": 0.0151,
+   "test_accuracy": 0.857,
+   "test_f1": 0.8514,
+   "test_one_off": 0.9958
+  },
+  {
+   "model": "SVC",
+   "family": "Kernel",
+   "cv_accuracy": 0.8442,
+   "cv_f1": 0.8435,
+   "cv_one_off": 0.9967,
+   "cv_accuracy_std": 0.0107,
+   "test_accuracy": 0.8529,
+   "test_f1": 0.8489,
+   "test_one_off": 0.9942
+  },
+  {
+   "model": "Logistic regression",
+   "family": "Linear",
+   "cv_accuracy": 0.8425,
+   "cv_f1": 0.8414,
+   "cv_one_off": 0.9964,
+   "cv_accuracy_std": 0.0121,
+   "test_accuracy": 0.8537,
+   "test_f1": 0.8495,
+   "test_one_off": 0.9942
+  },
+  {
+   "model": "LightGBM",
+   "family": "Boosting",
+   "cv_accuracy": 0.8418,
+   "cv_f1": 0.8401,
+   "cv_one_off": 0.9962,
+   "cv_accuracy_std": 0.0126,
+   "test_accuracy": 0.8587,
+   "test_f1": 0.8538,
+   "test_one_off": 0.9942
+  },
+  {
+   "model": "XGBoost",
+   "family": "Boosting",
+   "cv_accuracy": 0.839,
+   "cv_f1": 0.8377,
+   "cv_one_off": 0.9946,
+   "cv_accuracy_std": 0.0102,
+   "test_accuracy": 0.8587,
+   "test_f1": 0.8541,
+   "test_one_off": 0.9917
+  },
+  {
+   "model": "Gradient boosting",
+   "family": "Boosting",
+   "cv_accuracy": 0.8332,
+   "cv_f1": 0.8315,
+   "cv_one_off": 0.9953,
+   "cv_accuracy_std": 0.014,
+   "test_accuracy": 0.8479,
+   "test_f1": 0.842,
+   "test_one_off": 0.9967
+  },
+  {
+   "model": "CatBoost",
+   "family": "Boosting",
+   "cv_accuracy": 0.8304,
+   "cv_f1": 0.8293,
+   "cv_one_off": 0.9956,
+   "cv_accuracy_std": 0.0105,
+   "test_accuracy": 0.8495,
+   "test_f1": 0.8446,
+   "test_one_off": 0.995
+  },
+  {
+   "model": "Random forest",
+   "family": "Trees",
+   "cv_accuracy": 0.7988,
+   "cv_f1": 0.7969,
+   "cv_one_off": 0.992,
+   "cv_accuracy_std": 0.0089,
+   "test_accuracy": 0.8188,
+   "test_f1": 0.8134,
+   "test_one_off": 0.9925
+  },
+  {
+   "model": "Linear SVC",
+   "family": "Linear",
+   "cv_accuracy": 0.794,
+   "cv_f1": 0.7909,
+   "cv_one_off": 0.9931,
+   "cv_accuracy_std": 0.0138,
+   "test_accuracy": 0.803,
+   "test_f1": 0.795,
+   "test_one_off": 0.9933
+  },
+  {
+   "model": "Extra trees",
+   "family": "Trees",
+   "cv_accuracy": 0.7822,
+   "cv_f1": 0.7804,
+   "cv_one_off": 0.9879,
+   "cv_accuracy_std": 0.0159,
+   "test_accuracy": 0.8113,
+   "test_f1": 0.8061,
+   "test_one_off": 0.9875
+  },
+  {
+   "model": "Decision tree",
+   "family": "Trees",
+   "cv_accuracy": 0.7803,
+   "cv_f1": 0.7787,
+   "cv_one_off": 0.9909,
+   "cv_accuracy_std": 0.0201,
+   "test_accuracy": 0.7914,
+   "test_f1": 0.7865,
+   "test_one_off": 0.99
+  },
+  {
+   "model": "Nearest neighbors",
+   "family": "Neighbors",
+   "cv_accuracy": 0.7788,
+   "cv_f1": 0.777,
+   "cv_one_off": 0.9905,
+   "cv_accuracy_std": 0.0184,
+   "test_accuracy": 0.8071,
+   "test_f1": 0.802,
+   "test_one_off": 0.9884
+  },
+  {
+   "model": "Ridge classifier",
+   "family": "Linear",
+   "cv_accuracy": 0.7511,
+   "cv_f1": 0.7482,
+   "cv_one_off": 0.9844,
+   "cv_accuracy_std": 0.0125,
+   "test_accuracy": 0.7614,
+   "test_f1": 0.7548,
+   "test_one_off": 0.9892
+  },
+  {
+   "model": "Linear discriminant",
+   "family": "Linear",
+   "cv_accuracy": 0.7419,
+   "cv_f1": 0.7442,
+   "cv_one_off": 0.9855,
+   "cv_accuracy_std": 0.0133,
+   "test_accuracy": 0.7564,
+   "test_f1": 0.7544,
+   "test_one_off": 0.99
+  },
+  {
+   "model": "Naive Bayes",
+   "family": "Probability",
+   "cv_accuracy": 0.7133,
+   "cv_f1": 0.7124,
+   "cv_one_off": 0.9735,
+   "cv_accuracy_std": 0.0159,
+   "test_accuracy": 0.7332,
+   "test_f1": 0.7291,
+   "test_one_off": 0.9751
+  },
+  {
+   "model": "Always the same category",
+   "family": "Baseline",
+   "cv_accuracy": 0.2552,
+   "cv_f1": 0.1016,
+   "cv_one_off": 0.5213,
+   "cv_accuracy_std": 0.0185,
+   "test_accuracy": 0.2577,
+   "test_f1": 0.1024,
+   "test_one_off": 0.4929
+  }
+ ],
+ "confusion": [
+  [
+   283,
+   26,
+   1,
+   0
+  ],
+  [
+   24,
+   227,
+   32,
+   0
+  ],
+  [
+   0,
+   28,
+   237,
+   17
+  ],
+  [
+   0,
+   1,
+   12,
+   315
+  ]
+ ],
+ "by_category": [
+  {
+   "category": "Budget",
+   "precision": 0.9218,
+   "recall": 0.9129,
+   "f1": 0.9173,
+   "cars": 310
+  },
+  {
+   "category": "Mid-range",
+   "precision": 0.805,
+   "recall": 0.8021,
+   "f1": 0.8035,
+   "cars": 283
+  },
+  {
+   "category": "Premium",
+   "precision": 0.8404,
+   "recall": 0.8404,
+   "f1": 0.8404,
+   "cars": 282
+  },
+  {
+   "category": "Luxury",
+   "precision": 0.9488,
+   "recall": 0.9604,
+   "f1": 0.9545,
+   "cars": 328
+  }
+ ]
+}
