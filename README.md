@@ -250,32 +250,28 @@ flowchart LR
 
 Prices from different countries and years are not directly comparable: taxes, supply and inflation differ. Most are asking prices, but `usa-2015-auctions` has final auction prices.
 
-```bash
-python -m market.ingest    # downloads everything, then writes market_data/
-```
-
-## Run it
+## Run it on your computer
 
 You need Python 3.14.
 
 ```bash
 git clone https://github.com/bvffer/used-car-price-estimator.git
 cd used-car-price-estimator
-pip install -r requirements.txt
-streamlit run streamlit_app.py
-```
-
-The trained model is in the repo, so the app works right away. To train again:
-
-```bash
+python -m venv .venv
+.venv\Scripts\activate            # on Mac or Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
-python -m car_price.train     # downloads the data from Kaggle, no account needed
-python -m car_price.classify  # compares the classifiers for the four categories
-python -m car_price.charts    # draws the pictures
-python -m pytest tests -q     # runs the tests
+python run.py app
 ```
 
-If you already have the file, use `python -m car_price.train --data used_cars_data.csv`.
+| Command | What it does |
+|---|---|
+| `python run.py app` | Opens the app. The trained model is in the repo, so it works right away |
+| `python run.py data` | Downloads the 30 datasets (about 1 GB unpacked) and builds the clean table |
+| `python run.py train` | Compares the price models and the classifiers, and draws the charts (about 20 minutes) |
+| `python run.py results` | Writes the results page and opens it |
+| `python run.py test` | Checks the code style and runs the tests |
+
+Kaggle needs no account for this. If you only want the app, `requirements.txt` is enough.
 
 You can also price a car from Python:
 
@@ -307,6 +303,7 @@ car_price/            the Python package
 └── predict.py        loads the model and prices a car
 app_pages/            the five pages of the app
 streamlit_app.py      starts the app
+run.py                one command for each task
 artifacts/            trained model and results, written by training
 charts/               pictures, written by training
 market/               the pipeline for many datasets
