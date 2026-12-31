@@ -1,9 +1,13 @@
 """Helpers used by every page."""
 
-import altair as alt
+from typing import TYPE_CHECKING
+
 import streamlit as st
 
 from car_price.predict import Estimator
+
+if TYPE_CHECKING:
+    import altair as alt
 
 LIGHT = {"main": "#257de0", "second": "#f47230", "muted": "#9a9a9a", "text": "#191919"}
 DARK = {"main": "#338ced", "second": "#e76624", "muted": "#7d7d7d", "text": "#efefef"}

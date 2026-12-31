@@ -2,7 +2,6 @@
 
 from dataclasses import replace
 
-import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -123,6 +122,10 @@ curve = pd.DataFrame({
     what: values,
     "Price": [item.price for item in estimator.estimate(*others)],
 })
+
+# Altair is slow to load, so the price above is shown first and the chart follows.
+import altair as alt  # noqa: E402
+
 tooltip = [alt.Tooltip(what), alt.Tooltip("Price", format="$,.0f", title="Price (USD)")]
 price_axis = alt.Axis(format="$,.0f", title="Price (USD)")
 if what in ("Year", "Kilometers"):

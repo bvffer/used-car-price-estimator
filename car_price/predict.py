@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import asdict, dataclass
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
@@ -92,16 +93,44 @@ def load_model(folder: Path):
 
 
 class Estimator:
-    """The trained model together with everything the app shows about it."""
+    """The trained model together with everything the app shows about it.
+
+    Each file is read when it is first needed, so a page never waits for data that it does not show.
+    """
 
     def __init__(self, folder: Path = ARTIFACTS_DIR) -> None:
-        self.model = load_model(folder)
-        self.metrics = json.loads((folder / METRICS_FILE).read_text(encoding="utf-8"))
-        self.insights = json.loads((folder / INSIGHTS_FILE).read_text(encoding="utf-8"))
-        self.catalog = pd.read_csv(folder / CATALOG_FILE).fillna({"trim": ""})
-        self.classes = json.loads((folder / CLASSES_FILE).read_text(encoding="utf-8"))
-        self.test_categories = pd.read_csv(folder / CLASS_PREDICTIONS_FILE)
-        self.test_predictions = pd.read_csv(folder / PREDICTIONS_FILE)
+        self.folder = folder
+
+    def _json(self, name: str) -> dict:
+        return json.loads((self.folder / name).read_text(encoding="utf-8"))
+
+    @cached_property
+    def model(self):
+        return load_model(self.folder)
+
+    @cached_property
+    def metrics(self) -> dict:
+        return self._json(METRICS_FILE)
+
+    @cached_property
+    def insights(self) -> dict:
+        return self._json(INSIGHTS_FILE)
+
+    @cached_property
+    def classes(self) -> dict:
+        return self._json(CLASSES_FILE)
+
+    @cached_property
+    def catalog(self) -> pd.DataFrame:
+        return pd.read_csv(self.folder / CATALOG_FILE).fillna({"trim": ""})
+
+    @cached_property
+    def test_categories(self) -> pd.DataFrame:
+        return pd.read_csv(self.folder / CLASS_PREDICTIONS_FILE)
+
+    @cached_property
+    def test_predictions(self) -> pd.DataFrame:
+        return pd.read_csv(self.folder / PREDICTIONS_FILE)
 
     def estimate(self, *cars: Car) -> list[Estimate]:
         """Price one or more cars."""
