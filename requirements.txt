@@ -1,4 +1,4 @@
-# The app. These versions must match the ones used for training, and the ones the browser version gets.
+# The app. These versions must match the ones used for training.
 streamlit==1.69.0
 scikit-learn==1.8.0
 pandas==3.0.2

@@ -112,7 +112,7 @@ def model_charts(album: Album, metrics: dict, tests: pd.DataFrame) -> None:
     real = models[models["family"] != "Baseline"]
     figure, axes = album.start(
         f"{chosen} has the lowest error of {len(models)} models",
-        "Average error in cross-validation, shorter is better. The middle-price baseline is not drawn: "
+        "Average error in cross-validation, shorter is better"
         f"${models['cv_mae'].max():,.0f}.", 8,
     )
     dollars = real["cv_mae"]
