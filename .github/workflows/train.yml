@@ -14,7 +14,7 @@ on:
       - "car_price/features.py"
       - "car_price/catalog.py"
       - "car_price/insights.py"
-      - "requirements-train.txt"
+      - "requirements/train.txt"
       - ".github/workflows/train.yml"
   workflow_dispatch:
 

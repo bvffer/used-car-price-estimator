@@ -39,7 +39,7 @@ took {{DMINUTES}} minutes. The times in the tables are longer than for a trainin
 ## Run it yourself
 
 ```
-pip install -r requirements-dev.txt -r requirements-deep.txt
+pip install -r requirements/dev.txt -r requirements/deep.txt
 python run.py data
 python run.py deep
 ```

@@ -5,7 +5,7 @@ from dataclasses import replace
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import colors, get_estimator, money, money_md, show_chart
+from app.shared import colors, get_estimator, money, money_md, show_chart
 from car_price.config import DATA_YEAR, MAX_KILOMETERS
 from car_price.predict import Car, spec
 

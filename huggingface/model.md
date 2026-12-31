@@ -224,7 +224,7 @@ The model needs the code from the [GitHub repo]({{GITHUB}}). A `.joblib` file ca
 ```bash
 git clone {{GITHUB}}.git
 cd used-car-price-estimator
-pip install -r requirements-dev.txt
+pip install -r requirements/dev.txt
 ```
 
 ```python

@@ -4,7 +4,7 @@ __pycache__/
 .venv/
 data/
 _site/
-.streamlit/secrets.toml
+secrets.toml
 models/
 _huggingface/
 # Models, data, results and charts are on Hugging Face. Get them with: python -m huggingface.sync

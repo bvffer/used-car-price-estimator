@@ -30,6 +30,6 @@ def test_same_prices_as_scikit_learn():
 def test_browser_app_does_not_load_scikit_learn():
     if not (ARTIFACTS_DIR / LIGHT_MODEL_FILE).exists():
         pytest.skip("the chosen model is not an SVR")
-    code = "import sys; from car_price.predict import Estimator; Estimator().model; import app_pages.shared; "
+    code = "import sys; from car_price.predict import Estimator; Estimator().model; import app.shared; "
     code += "assert not {'sklearn', 'altair'} & set(sys.modules)"
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)

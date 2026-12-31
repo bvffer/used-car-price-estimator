@@ -4,7 +4,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import colors, exact, get_estimator, show_chart
+from app.shared import colors, exact, get_estimator, show_chart
 
 estimator = get_estimator()
 data, result = estimator.market_data, estimator.market_models
@@ -75,7 +75,7 @@ else:
         icon=":material/hourglass_top:",
     )
     if estimator.deep_learning:
-        st.page_link("app_pages/about.py", label="See the results of a smaller test", icon=":material/menu_book:")
+        st.page_link("about.py", label="See the results of a smaller test", icon=":material/menu_book:")
 
 with st.expander(f"All {len(sources)} sources"):
     st.dataframe(pd.DataFrame({

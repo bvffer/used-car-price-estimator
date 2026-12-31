@@ -4,7 +4,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import colors, exact, get_estimator, money, money_md, show_chart
+from app.shared import colors, exact, get_estimator, money, money_md, show_chart
 
 estimator = get_estimator()
 metrics = estimator.metrics

@@ -4,7 +4,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import colors, get_estimator, money_md, show_chart
+from app.shared import colors, get_estimator, money_md, show_chart
 
 insights = get_estimator().insights
 rows, effects = insights["rows"], insights["like_for_like"]

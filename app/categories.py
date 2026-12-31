@@ -4,7 +4,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import colors, exact, get_estimator, show_chart
+from app.shared import colors, exact, get_estimator, show_chart
 
 estimator = get_estimator()
 result, tests = estimator.classes, estimator.test_categories

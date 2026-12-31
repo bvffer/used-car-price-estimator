@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from app_pages.shared import exact, get_estimator
+from app.shared import exact, get_estimator
 from car_price.config import HUB_PAGE, MAX_KILOMETERS, RANGE_COVERAGE, USD_PER_LAKH, WORST_ALLOWED_ERROR
 
 REPO = "https://github.com/bvffer/used-car-price-estimator"
@@ -81,7 +81,7 @@ if market:
     ], columns=["Learned from", "Average error", "Typical error", "Within 20%"]), hide_index=True, width="stretch")
 else:
     st.info("The final model is still training. Its results will appear here.", icon=":material/hourglass_top:")
-st.page_link("app_pages/market.py", label="See the results for each country", icon=":material/public:")
+st.page_link("market.py", label="See the results for each country", icon=":material/public:")
 
 if deep := estimator.deep_learning:
     locked = deep["tests"][-1]
@@ -183,7 +183,7 @@ if chosen == "SVR":
         "SVR (support vector regression) draws a smooth curve through the cars and ignores small errors. Prices change "
         "smoothly with age and power, so it fits better here than tree models, which make steps."
     )
-st.page_link("app_pages/models.py", label="See every model and its predictions", icon=":material/leaderboard:")
+st.page_link("models.py", label="See every model and its predictions", icon=":material/leaderboard:")
 
 st.subheader("7. The final test")
 st.markdown(
@@ -221,7 +221,7 @@ st.write(
     f"Estimating the price first and then looking up its group was right for {by_price['cv_accuracy']:.1%}. A price "
     "says more than a group: a classifier never learns that a car was just above a limit."
 )
-st.page_link("app_pages/categories.py", label="See the categories and their mistakes", icon=":material/category:")
+st.page_link("categories.py", label="See the categories and their mistakes", icon=":material/category:")
 
 st.header("Automation")
 st.dataframe(pd.DataFrame([

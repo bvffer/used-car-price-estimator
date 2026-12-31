@@ -1,6 +1,6 @@
 """The deep learning test. It runs on a computer with a graphics card, not on GitHub:
 
-    pip install -r requirements-deep.txt
+    pip install -r requirements/deep.txt
     python -m market.ingest
     python -m market.deep
 

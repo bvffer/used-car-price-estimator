@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 from car_price.config import DATA_YEAR, ROOT
 from car_price.predict import Car, Estimate, Estimator
 
-APP = str(ROOT / "streamlit_app.py")
+APP = str(ROOT / "app/main.py")
 CRETA = Car("Hyundai", "Hyundai Creta", "Diesel", "Manual", 2016, 50_000, "First", "Mumbai", "1.6 CRDi SX",
             1582, 126.2, 5, 19.67)
 
@@ -57,7 +57,7 @@ def test_asking_price(asking, answer):
 def test_pages_open(page):
     app = AppTest.from_file(APP, default_timeout=60).run()
     if page != "estimate":
-        app.switch_page(f"app_pages/{page}.py").run()
+        app.switch_page(f"{page}.py").run()
     assert not app.exception
     assert app.title
 

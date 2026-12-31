@@ -4,7 +4,7 @@ description: Installs Python and the packages, and gets the latest models and re
 inputs:
   packages:
     description: Arguments for pip install
-    default: -r requirements-dev.txt
+    default: -r requirements/dev.txt
   run:
     description: A training run whose new results replace the ones from Hugging Face
     default: ""
@@ -16,7 +16,7 @@ runs:
       with:
         python-version: "3.14"
         cache: pip
-        cache-dependency-path: requirements*.txt
+        cache-dependency-path: requirements/*.txt
     - run: pip install ${{ inputs.packages }}
       shell: bash
     - name: Get the latest models and results from Hugging Face

@@ -1,5 +1,5 @@
 # Training: the app's packages, the data download, the charts and the boosting libraries.
--r requirements.txt
+-r app.txt
 matplotlib>=3.10
 kagglehub>=1.0
 catboost==1.2.10

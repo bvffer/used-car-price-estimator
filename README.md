@@ -53,7 +53,7 @@ git clone https://github.com/bvffer/used-car-price-estimator.git
 cd used-car-price-estimator
 python -m venv .venv
 .venv\Scripts\activate            # on Mac or Linux: source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r requirements/dev.txt
 python run.py app
 ```
 
@@ -63,11 +63,11 @@ python run.py app
 | `python run.py update` | Gets the latest models and results from Hugging Face |
 | `python run.py data` | Downloads the 30 datasets (about 1 GB unpacked) and builds the clean table |
 | `python run.py train` | Trains everything except the deep learning test |
-| `python run.py deep` | The deep learning test. It needs an Nvidia graphics card and `pip install -r requirements-deep.txt` |
+| `python run.py deep` | The deep learning test. It needs an Nvidia graphics card and `pip install -r requirements/deep.txt` |
 | `python run.py results` | Builds the website and opens its results page |
 | `python run.py test` | Checks the code style and runs the tests |
 
-Kaggle and Hugging Face need no account for this. If you only want the app, `requirements.txt` is enough.
+Kaggle and Hugging Face need no account for this. If you only want the app, `requirements/app.txt` is enough.
 
 ## Project layout
 
@@ -76,9 +76,10 @@ market/         cleans the 30 datasets and trains the 13-country model
 car_price/      trains the Indian model and builds the website
 web/            the website: page, style and price calculation
 huggingface/    publishes the models, the data and the website
-app_pages/      pages of the local Streamlit app
+app/            the Streamlit app for your own computer
 tests/          automatic checks
 .github/        runs the tests, the training and the publishing
+requirements/   the Python packages for each task
 run.py          one command for each task
 ```
 

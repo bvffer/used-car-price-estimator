@@ -18,7 +18,7 @@ from car_price.config import ARTIFACTS_DIR, METRICS_FILE, ROOT
 UPDATE = ["huggingface.sync"]
 
 COMMANDS = {
-    "app": [["streamlit", "run", "streamlit_app.py"]],
+    "app": [["streamlit", "run", "app/main.py"]],
     "data": [["market.ingest"]],
     "train": [["car_price.train"], ["car_price.classify"], ["market.ingest"], ["market.train"], ["car_price.charts"]],
     "results": [["car_price.web"]],
