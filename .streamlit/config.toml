@@ -1,0 +1,12 @@
+[theme]
+font = "sans-serif"
+headingFont = "serif"
+
+[theme.light]
+primaryColor = "#1b64be"
+
+[theme.dark]
+primaryColor = "#338ced"
+
+[browser]
+gatherUsageStats = false
