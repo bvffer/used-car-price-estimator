@@ -20,7 +20,8 @@ button.addEventListener("click", () => {
   const box = button.getBoundingClientRect();
   root.style.setProperty("--from-x", `${box.left + box.width / 2}px`);
   root.style.setProperty("--from-y", `${box.top + box.height / 2}px`);
-  document.startViewTransition(change);
+  root.classList.add("opening");
+  document.startViewTransition(change).finished.finally(() => root.classList.remove("opening"));
 });
 device.addEventListener("change", label);
 label();

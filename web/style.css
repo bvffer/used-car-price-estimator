@@ -119,10 +119,13 @@ li + li { margin-top: .5rem; }
 
 /* Motion shows what changed: the scale slides, and a new theme opens from its button. */
 #band, #needle, #low, #high, #asked { transition: left .5s cubic-bezier(.2, .8, .2, 1), right .5s cubic-bezier(.2, .8, .2, 1), width .5s cubic-bezier(.2, .8, .2, 1), transform .5s cubic-bezier(.2, .8, .2, 1); }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: open .45s ease-in-out; }
+@view-transition { navigation: auto; } /* the two pages fade into each other */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; }
+.opening::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+.opening::view-transition-new(root) { animation: open .5s ease-in-out; mix-blend-mode: normal; }
 @keyframes open { from { clip-path: circle(0 at var(--from-x) var(--from-y)); } to { clip-path: circle(150vmax at var(--from-x) var(--from-y)); } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  @view-transition { navigation: none; }
   *, ::before, ::after { transition: none !important; animation: none !important; }
 }
