@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS_DIR = ROOT / "artifacts"
 CHARTS_DIR = ROOT / "charts"
 MODEL_FILE = "model.joblib"
+LIGHT_MODEL_FILE = "model_light.npz"
 METRICS_FILE = "metrics.json"
 CATALOG_FILE = "catalog.csv"
 INSIGHTS_FILE = "insights.json"

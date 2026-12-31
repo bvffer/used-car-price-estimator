@@ -4,7 +4,6 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 
@@ -16,12 +15,13 @@ from car_price.config import (
     DATA_YEAR,
     FEATURES,
     INSIGHTS_FILE,
+    LIGHT_MODEL_FILE,
     MAX_KILOMETERS,
     METRICS_FILE,
     MODEL_FILE,
     PREDICTIONS_FILE,
 )
-from car_price.evaluate import limits
+from car_price.light import LightModel
 
 # Below this many similar cars the app tells the user to be careful.
 FEW_CARS = 10
@@ -76,11 +76,26 @@ def to_features(cars: list[Car]) -> pd.DataFrame:
     return table[FEATURES]
 
 
+def limits(predicted: float, ranges: list[dict]) -> tuple[float, float]:
+    """The lowest and highest usual price for one prediction."""
+    row = next(row for row in ranges if row["up_to"] is None or predicted < row["up_to"])
+    return predicted * row["low"], predicted * row["high"]
+
+
+def load_model(folder: Path):
+    """The light version when there is one, because it opens faster and needs less."""
+    if (folder / LIGHT_MODEL_FILE).exists():
+        return LightModel(folder / LIGHT_MODEL_FILE)
+    import joblib
+
+    return joblib.load(folder / MODEL_FILE)
+
+
 class Estimator:
     """The trained model together with everything the app shows about it."""
 
     def __init__(self, folder: Path = ARTIFACTS_DIR) -> None:
-        self.model = joblib.load(folder / MODEL_FILE)
+        self.model = load_model(folder)
         self.metrics = json.loads((folder / METRICS_FILE).read_text(encoding="utf-8"))
         self.insights = json.loads((folder / INSIGHTS_FILE).read_text(encoding="utf-8"))
         self.catalog = pd.read_csv(folder / CATALOG_FILE).fillna({"trim": ""})

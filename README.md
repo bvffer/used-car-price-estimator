@@ -5,7 +5,7 @@
 
 Tells you what a used car is worth, as a price range, and whether an asking price is fair. It learned from 6,014 listings in India.
 
-**[See the results](https://bvffer.github.io/used-car-price-estimator/)** · [Run the app](#run-it)
+**[Open the app](https://bvffer.github.io/used-car-price-estimator/)** (free, no sign-in; the first visit can take up to a minute) · **[See only the results](https://bvffer.github.io/used-car-price-estimator/results/)** (opens right away)
 
 ![The app showing a price range for a car](charts/app.png)
 
@@ -233,6 +233,7 @@ car_price/            the Python package
 ├── evaluate.py       error measurements, price range, importance
 ├── insights.py       numbers for the data page
 ├── catalog.py        usual specs of each version, to fill the form
+├── light.py          prices cars without scikit-learn, for the browser
 ├── site.py           writes the results page
 ├── charts.py         saves the analysis as pictures
 └── predict.py        loads the model and prices a car
@@ -241,6 +242,7 @@ streamlit_app.py      starts the app
 artifacts/            trained model and results, written by training
 charts/               pictures, written by training
 tests/                automatic checks
+web/                  page that runs the app in the browser
 .github/workflows/    tests, training and publishing
 ```
 
@@ -251,11 +253,11 @@ tests/                automatic checks
 | `tests.yml` | Every push and pull request | Style check and tests, including opening every app page |
 | `train.yml` | When the training code changes, or by hand | Trains, checks, and saves the model and charts to the repo |
 | `classify.yml` | After `train.yml`, when `classify.py` changes, or by hand | Compares the classifiers for the four categories and saves the results |
-| `website.yml` | When the results change | Publishes the results page |
+| `website.yml` | When the app or the results change | Publishes the app and the results page |
 
 There is no training schedule, because the data never changes.
 
-The results page is plain HTML and pictures, so it opens right away. The Streamlit app needs Python, so it runs on your computer.
+The live app has no server. [Stlite](https://github.com/whitphx/stlite) runs Streamlit inside the visitor's browser, so GitHub Pages can host it for free. The model is also saved as plain numbers (`light.py`), so the browser does not have to download scikit-learn and SciPy.
 
 ## Limits
 

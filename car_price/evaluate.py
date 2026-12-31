@@ -7,6 +7,7 @@ import pandas as pd
 from sklearn.model_selection import KFold, RepeatedKFold
 
 from car_price.config import CV_FOLDS, CV_REPEATS, MODEL_NAME, RANDOM_STATE, TRIM
+from car_price.predict import limits
 
 # Columns that only make sense together are shuffled together.
 FEATURE_GROUPS = {
@@ -74,12 +75,6 @@ def price_ranges(actual: pd.Series, predicted: np.ndarray, coverage: float) -> l
         low, high = np.quantile(ratio, [(1 - coverage) / 2, (1 + coverage) / 2])
         rows.append({"up_to": end if np.isfinite(end) else None, "low": float(low), "high": float(high)})
     return rows
-
-
-def limits(predicted: float, ranges: list[dict]) -> tuple[float, float]:
-    """The lowest and highest usual price for one prediction."""
-    row = next(row for row in ranges if row["up_to"] is None or predicted < row["up_to"])
-    return predicted * row["low"], predicted * row["high"]
 
 
 def inside(actual: pd.Series, predicted: np.ndarray, ranges: list[dict]) -> np.ndarray:

@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from car_price.evaluate import inside, limits, price_ranges, scores
+from car_price.evaluate import inside, price_ranges, scores
+from car_price.predict import limits
 
 
 def test_scores_on_known_numbers():

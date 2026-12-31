@@ -1,4 +1,4 @@
-"""Writes the results page for GitHub Pages: plain HTML and pictures, with nothing to install or run.
+"""Writes the plain results page: HTML and pictures, for visitors who do not want to wait for the app.
 
     python -m car_price.site
 
@@ -14,7 +14,7 @@ from car_price.config import ARTIFACTS_DIR, CHARTS_DIR, CLASSES_FILE, INSIGHTS_F
 
 REPO = "https://github.com/bvffer/used-car-price-estimator"
 DATASET = "https://www.kaggle.com/datasets/sukhmanibedi/cars4u"
-SITE_DIR = ROOT / "_site"
+SITE_DIR = ROOT / "_site" / "results"
 
 STYLE = """
 :root { color-scheme: light; }
@@ -210,8 +210,8 @@ The winner:
 <li>Rare and very expensive cars have few examples, so their estimates are less certain.</li>
 </ul>
 </main>
-<footer><p>The code, the full documentation and an app to price a single car are
-<a href="{REPO}">on GitHub</a>.</p></footer>
+<footer><p>The code and the full documentation are <a href="{REPO}">on GitHub</a>.
+You can also <a href="../">price a car in the app</a>.</p></footer>
 </body>
 </html>
 """

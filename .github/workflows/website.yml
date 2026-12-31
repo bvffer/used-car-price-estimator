@@ -4,9 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "car_price/site.py"
-      - "car_price/config.py"
-      - "charts/**"
+      - "app_pages/**"
+      - "car_price/**"
+      - "web/**"
+      - "streamlit_app.py"
+      - ".streamlit/config.toml"
       - ".github/workflows/website.yml"
   workflow_dispatch:
 
@@ -29,8 +31,12 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check that the results of both trainings exist
         run: test -f artifacts/metrics.json && test -f artifacts/classification.json
-      - name: Write the results page
-        run: python3 -m car_price.site
+      - name: Put the app in one file for the browser
+        run: |
+          mkdir _site
+          python3 -m car_price.site
+          cp web/index.html .streamlit/config.toml _site/
+          zip -r _site/app.zip streamlit_app.py app_pages car_price artifacts
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

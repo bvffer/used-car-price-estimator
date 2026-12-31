@@ -21,7 +21,7 @@ from sklearn.compose import TransformedTargetRegressor
 from sklearn.model_selection import ParameterGrid
 from sklearn.pipeline import Pipeline
 
-from car_price import evaluate
+from car_price import evaluate, light
 from car_price.catalog import build_catalog
 from car_price.config import (
     ARTIFACTS_DIR,
@@ -32,6 +32,7 @@ from car_price.config import (
     FEATURES,
     FINALISTS,
     INSIGHTS_FILE,
+    LIGHT_MODEL_FILE,
     METRICS_FILE,
     MODEL_FILE,
     MODEL_NAME,
@@ -208,6 +209,7 @@ def run(data_file: Path, folder: Path = ARTIFACTS_DIR, candidates: list[Candidat
     insights, catalog = build_insights(raw, cars), build_catalog(cars)
     folder.mkdir(parents=True, exist_ok=True)
     joblib.dump(final, folder / MODEL_FILE, compress=3)
+    light.export(final, folder / LIGHT_MODEL_FILE)
     write_json(folder / METRICS_FILE, metrics)
     write_json(folder / INSIGHTS_FILE, insights)
     catalog.to_csv(folder / CATALOG_FILE, index=False, lineterminator="\n")

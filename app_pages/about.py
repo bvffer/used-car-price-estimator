@@ -24,7 +24,7 @@ def usd(value: float) -> str:
 
 st.title("How it was made")
 st.write(
-    "This project is a full machine learning cycle, from a raw file to this app. Every number on this page comes "
+    "This project is a full machine learning cycle, from a raw file to this website. Every number on this page comes "
     f"from the last training. The code is on [GitHub]({REPO})."
 )
 
@@ -153,11 +153,11 @@ st.dataframe(pd.DataFrame([
     ("Tests", "Every change", "Checks the code style, the cleaning, the training and every page of this app."),
     ("Train the price model", "When the training code changes", "Runs the price cycle and saves the model and charts."),
     ("Train the classifiers", "After the price model, or alone", "Compares the methods for the four categories."),
-    ("Website", "When the results change", "Publishes the results page."),
+    ("Website", "When the app or the results change", "Publishes the app and the results page."),
 ], columns=["GitHub workflow", "When", "What it does"]), hide_index=True, width="stretch")
 st.write(
-    "The website is a plain page with the results and charts, so it opens right away. "
-    "This app runs on your computer."
+    "The website has no server. Stlite runs Streamlit and the model inside your browser, so the first visit is slower "
+    "and hosting is free. The model is saved as plain numbers, so the browser does not download scikit-learn."
 )
 
 st.header("11. Limits")
