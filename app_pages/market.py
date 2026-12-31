@@ -13,10 +13,11 @@ countries, comparison = pd.DataFrame(result["countries"]), pd.DataFrame(result["
 chosen, test = result["chosen"], result["test"]
 
 st.title(f"One model for {len(countries)} countries")
+usable = sum(row["usable"] for row in data["sources"])
 st.write(
-    f"A second pipeline puts {len(sources)} datasets in one table: {data['rows']:,} cars, all prices in US dollars. "
-    f"{len(comparison)} models were compared on it. The best, **{chosen}**, then learned from every good record: "
-    f"{result['rows']['train']:,} cars."
+    f"{len(sources)} Kaggle datasets were cleaned and joined, with all prices in US dollars. {usable:,} cars passed every "
+    f"check. {len(comparison)} models were compared, and the best, **{chosen}**, learned from "
+    f"{result['rows']['train']:,} cars. The largest sources are limited, so they cannot hide the smaller countries."
 )
 a, b, c = st.columns(3)
 a.metric("Average error", exact(test["mae"]))
@@ -28,7 +29,7 @@ st.subheader("Average error of each model")
 show_chart(
     alt.Chart(comparison).mark_bar(cornerRadiusEnd=4, height={"band": 0.7}).encode(
         y=alt.Y("model", sort="x", title=None, axis=alt.Axis(labelLimit=260)),
-        x=alt.X("mae", title="Average error (USD), shorter is better", axis=alt.Axis(format="$,.0f")),
+        x=alt.X("mae", title="Average error, shorter is better", axis=alt.Axis(format="$,.0f")),
         color=alt.condition(alt.datum.model == chosen, alt.value(colors()["main"]), alt.value(colors()["muted"])),
         tooltip=[alt.Tooltip("model", title="Model"), alt.Tooltip("mae", title="Average error", format="$,.0f")],
     )
@@ -38,7 +39,7 @@ st.subheader("Where is it most exact?")
 show_chart(
     alt.Chart(countries).mark_bar(cornerRadiusEnd=4, height={"band": 0.7}, color=colors()["main"]).encode(
         y=alt.Y("country", sort="x", title=None),
-        x=alt.X("median_error_pct", title="Typical error (% of the price), shorter is better"),
+        x=alt.X("median_error_pct", title="Typical error (%), shorter is better"),
         tooltip=[alt.Tooltip("country", title="Country"), alt.Tooltip("cars", title="Test cars", format=","),
                  alt.Tooltip("median_error_pct", title="Typical error (%)", format=".1f"),
                  alt.Tooltip("mae", title="Average error", format="$,.0f")],
@@ -54,10 +55,10 @@ with st.expander("All the numbers"):
 st.subheader("Did the extra data help the Indian model?")
 india = pd.DataFrame(result["india"])
 st.dataframe(
-    pd.DataFrame({"Trained on": india["data"], "Average error on Indian cars": india["mae"].map(exact)}),
+    pd.DataFrame({"Trained on": india["data"], "Average error": india["mae"].map(exact)}),
     hide_index=True, width="stretch",
 )
-st.caption("The same model and the same Indian cars each time. Only the training data changes.")
+st.caption("Measured on the same Indian cars, with the same model, each time. Only the training data changes.")
 
 with st.expander(f"All {len(sources)} sources"):
     st.dataframe(pd.DataFrame({
