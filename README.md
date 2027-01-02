@@ -2,6 +2,18 @@
 
 [![Tests](https://github.com/bvffer/used-car-price-estimator/actions/workflows/tests.yml/badge.svg)](https://github.com/bvffer/used-car-price-estimator/actions/workflows/tests.yml)
 
+```mermaid
+flowchart LR
+    A[30 Kaggle datasets] --> B[Clean: same columns,<br/>units, words, US dollars]
+    B --> C[Compare models<br/>and test the best one]
+    D[Indian file] --> E[Clean]
+    E --> F[Compare 22 models<br/>and test the best one]
+    C --> G[Hugging Face:<br/>models, data, app]
+    F --> G
+```
+
+The training runs on GitHub Actions. Only the deep learning test runs on a computer with a graphics card.
+
 > **Everything except the code is on Hugging Face now.**
 >
 > - **[Open the app](https://huggingface.co/spaces/bvffer/used-car-price-estimator)** (free, no sign-in)
@@ -16,20 +28,6 @@ This repo has the code of two price models for used cars:
 | Training cars | About 1 million | 4,811 |
 | Code | `market/` | `car_price/` |
 | Used for | The results page, and as a download | Pricing a car on the website |
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[30 Kaggle datasets] --> B[Clean: same columns,<br/>units, words, US dollars]
-    B --> C[Compare models<br/>and test the best one]
-    D[Indian file] --> E[Clean]
-    E --> F[Compare 22 models<br/>and test the best one]
-    C --> G[Hugging Face:<br/>models, data, app]
-    F --> G
-```
-
-The training runs on GitHub Actions. Only the deep learning test runs on a computer with a graphics card.
 
 ## How it was made
 
